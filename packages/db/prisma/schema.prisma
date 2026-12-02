@@ -61,6 +61,10 @@ model Device {
   owner     Owner     @relation(fields: [ownerId], references: [id])
   platform  String // android | web
   pushToken String    @unique
+  /// Web Push subscription (endpoint + keys); null for Android (FCM token is pushToken).
+  subscription Json?
+  label     String?
+  createdAt DateTime  @default(now())
   lastSeen  DateTime  @default(now())
   revokedAt DateTime?
 }
@@ -421,6 +425,8 @@ model ReminderOccurrence {
   fireAt      DateTime
   status      ReminderStatus @default(SCHEDULED)
   sentAt      DateTime?
+  /// Failed delivery attempts; after MAX_ATTEMPTS it is marked sent so it does not retry forever.
+  attempts    Int            @default(0)
   actedAt     DateTime?
   snoozeUntil DateTime?
 

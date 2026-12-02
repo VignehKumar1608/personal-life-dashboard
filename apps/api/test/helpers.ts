@@ -3,6 +3,7 @@ import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app.js";
 import { loadEnv } from "../src/env.js";
 import { hashPassword } from "../src/lib/crypto.js";
+import type { Notifier } from "../src/notify.js";
 import { TEST_DATABASE_URL } from "./global-setup.js";
 
 export const OWNER = { email: "owner@example.com", password: "correct horse battery staple" };
@@ -19,7 +20,7 @@ export async function resetDb() {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
 }
 
-export async function setup(opts: { totpSecretEnc?: Buffer; now?: () => Date } = {}) {
+export async function setup(opts: { totpSecretEnc?: Buffer; now?: () => Date; notifier?: Notifier } = {}) {
   await resetDb();
   const env = loadEnv({
     DATABASE_URL: TEST_DATABASE_URL,
@@ -28,7 +29,7 @@ export async function setup(opts: { totpSecretEnc?: Buffer; now?: () => Date } =
     WEB_ORIGIN: "http://localhost:3000",
   });
   const clock = { now: NOW };
-  const { app, ctx } = await buildApp({ env, prisma, now: opts.now ?? (() => clock.now) });
+  const { app, ctx } = await buildApp({ env, prisma, now: opts.now ?? (() => clock.now), notifier: opts.notifier });
   await prisma.owner.create({ data: { email: OWNER.email, displayName: "Owner", passwordHash: await passwordHash, totpSecretEnc: opts.totpSecretEnc ?? null } });
 
   let cookie = "";

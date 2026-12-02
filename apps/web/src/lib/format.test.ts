@@ -24,3 +24,11 @@ describe("format", () => {
     expect(formatMonth("2027-11")).toBe("Nov 2027");
   });
 });
+
+import { urlBase64ToUint8Array } from "./push";
+describe("push", () => {
+  it("decodes base64url keys", () => {
+    expect(Array.from(urlBase64ToUint8Array("AQID"))).toEqual([1, 2, 3]);
+    expect(Array.from(urlBase64ToUint8Array("-_8"))).toEqual([251, 255]);
+  });
+});

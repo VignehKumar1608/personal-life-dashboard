@@ -11,6 +11,8 @@ import { reminderRoutes } from "./routes/reminders.js";
 import { cashRoutes } from "./routes/cash.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
 import { exportRoutes } from "./routes/export.js";
+import { deviceRoutes } from "./routes/devices.js";
+import { WebPushNotifier, type Notifier } from "./notify.js";
 
 export interface Ctx {
   prisma: PrismaClient;
@@ -34,13 +36,14 @@ export class HttpError extends Error {
 
 const PUBLIC = new Set(["/health", "/auth/login"]);
 
-export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: () => Date }): Promise<{ app: FastifyInstance; ctx: Ctx }> {
+export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: () => Date; notifier?: Notifier }): Promise<{ app: FastifyInstance; ctx: Ctx; notifier: Notifier }> {
   const ctx: Ctx = {
     env: opts.env,
     prisma: opts.prisma ?? new PrismaClient({ datasourceUrl: opts.env.DATABASE_URL }),
     cipher: new FieldCipher(opts.env.DATA_ENCRYPTION_KEY),
     now: opts.now ?? (() => new Date()),
   };
+  const notifier = opts.notifier ?? new WebPushNotifier(opts.env);
   const app = Fastify({ logger: false, bodyLimit: 1_000_000 });
   await app.register(cookie);
 
@@ -72,7 +75,8 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   await cashRoutes(app, ctx);
   await dashboardRoutes(app, ctx);
   await exportRoutes(app, ctx);
-  return { app, ctx };
+  await deviceRoutes(app, ctx, notifier);
+  return { app, ctx, notifier };
 }
 
 export async function audit(ctx: Ctx, action: string, entity: string, entityId?: string, details: object = {}) {

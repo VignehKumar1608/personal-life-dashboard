@@ -7,6 +7,12 @@ const schema = z.object({
   PORT: z.coerce.number().default(4000),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
   TIMEZONE: z.string().default("Asia/Kolkata"),
+  // Web Push. Generate with: npx web-push generate-vapid-keys
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default("mailto:owner@localhost"),
+  /** Seconds between scheduler runs. 0 disables the scheduler (tests). */
+  SCHEDULER_INTERVAL_SECONDS: z.coerce.number().default(60),
 });
 
 export type Env = z.infer<typeof schema>;

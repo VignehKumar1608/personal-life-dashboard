@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { NotificationSetup } from "@/components/NotificationSetup";
 import { api, useApi } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
@@ -45,6 +46,7 @@ export default function RemindersPage() {
   return (
     <>
       <div className="page-head"><div><h1>Reminders</h1><div className="muted small">Loan, card and insurance reminders are created from those records automatically.</div></div></div>
+      <NotificationSetup />
       <div className="grid cols-2">
         <div className="card">
           <h2>Next 60 days</h2>
