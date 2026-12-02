@@ -31,3 +31,19 @@ export const CATEGORY_LABELS: Record<string, string> = {
   GOLD_LOAN: "Gold loan", VEHICLE_LOAN: "Vehicle loan", CREDIT_CARD: "Credit card", FAMILY_BORROWING: "Family borrowing",
   INTEREST_ONLY: "Interest-only", OTHER: "Other",
 };
+
+/** "12,345.50" typed in rupees → paise. Returns null for blanks, NaN for nonsense. */
+export function parseRupees(input: string): number | null {
+  const cleaned = input.replace(/[₹,\s]/g, "");
+  if (cleaned === "") return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return Number.NaN;
+  const [whole, frac = ""] = cleaned.split(".");
+  return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+}
+
+/** Paise → what a person would type back into a rupee box: 1250050 → "12500.5". */
+export function paiseToInput(paise: number | null | undefined): string {
+  if (paise === null || paise === undefined) return "";
+  const r = paise / 100;
+  return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/0+$/, "");
+}
