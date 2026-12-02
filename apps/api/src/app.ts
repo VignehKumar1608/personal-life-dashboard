@@ -12,6 +12,8 @@ import { cashRoutes } from "./routes/cash.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
 import { exportRoutes } from "./routes/export.js";
 import { deviceRoutes } from "./routes/devices.js";
+import { documentRoutes } from "./routes/documents.js";
+import { FileStore } from "./lib/files.js";
 import { advisorRoutes } from "./routes/advisor.js";
 import type { LlmClient } from "./advisor/advisor.js";
 import { constructionRoutes } from "./routes/construction.js";
@@ -23,6 +25,7 @@ export interface Ctx {
   cipher: FieldCipher;
   /** Injectable clock for tests. */
   now: () => Date;
+  files: FileStore;
 }
 
 declare module "fastify" {
@@ -45,7 +48,9 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
     prisma: opts.prisma ?? new PrismaClient({ datasourceUrl: opts.env.DATABASE_URL }),
     cipher: new FieldCipher(opts.env.DATA_ENCRYPTION_KEY),
     now: opts.now ?? (() => new Date()),
+    files: undefined as unknown as FileStore,
   };
+  ctx.files = new FileStore(opts.env.DOCUMENT_STORAGE_DIR, (b) => ctx.cipher.encryptBytes(b), (b) => ctx.cipher.decryptBytes(b));
   const notifier = opts.notifier ?? new WebPushNotifier(opts.env);
   const app = Fastify({ logger: false, bodyLimit: 1_000_000 });
   await app.register(cookie);
@@ -81,6 +86,7 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   await deviceRoutes(app, ctx, notifier);
   await constructionRoutes(app, ctx);
   await advisorRoutes(app, ctx, { client: opts.llm });
+  await documentRoutes(app, ctx, { client: opts.llm });
   return { app, ctx, notifier };
 }
 

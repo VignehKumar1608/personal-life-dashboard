@@ -51,6 +51,12 @@ Then open Reminders in the web app and press "Turn on". Without keys, reminders 
 
 Personal figures never go in this repo. Tests use made-up sample data; files named `*.private.test.ts` are git-ignored for checks against real numbers.
 
+## Document vault
+
+Upload PDFs, images, Word, Excel, text and CSV files (up to 25 MB) with a type, tags, related person, expiry date and important dates. Files are checked by content, encrypted with `DATA_ENCRYPTION_KEY` and stored under `DOCUMENT_STORAGE_DIR` (default `./data/documents`, git-ignored). **Back that folder up together with the key; without either, the files cannot be opened.** Each document keeps its version history, can be linked to a loan, policy or construction project, and an expiry date or important date creates a reminder.
+
+"Read with AI" (needs `ANTHROPIC_API_KEY`) summarises a PDF, image or text file and suggests dates, amounts and rates with the exact quote. These are drafts you accept or reject one by one. Accepting a date fills only that document's own dates; amounts and rates are never written into loans or policies. Health and identity documents are sent only if you allow it for that request. Search covers titles, descriptions, tags and file names, not file contents.
+
 ## Roadmap
 
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.

@@ -46,3 +46,18 @@ export function useApi<T>(path: string | null) {
   }, [reload]);
   return { data, error, loading, reload };
 }
+
+/** Multipart upload (files). The browser sets the boundary, so no content-type header here. */
+export async function upload<T = unknown>(path: string, form: FormData): Promise<T> {
+  const res = await fetch(`/api${path}`, { method: "POST", body: form, credentials: "same-origin", cache: "no-store" });
+  if (res.status === 401 && typeof window !== "undefined") window.location.href = "/login";
+  const text = await res.text();
+  let body: { error?: string } | null = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  if (!res.ok) throw new ApiError(res.status, body?.error ?? `Upload failed (${res.status})`, body);
+  return body as T;
+}
