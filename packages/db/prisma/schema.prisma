@@ -894,3 +894,18 @@ model KnowledgeNote {
 
   @@index([pinned, updatedAt])
 }
+
+// ---------- AI assistant ----------
+
+/// A question to the read-only assistant and its answer, with the data lookups behind it.
+model AssistantExchange {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String
+  caveats   String[]
+  /// Every lookup the assistant made: [{tool, input, output}]
+  toolTrace Json     @default("[]")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
