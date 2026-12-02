@@ -820,3 +820,58 @@ model Medication {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 }
+
+// ---------- Career ----------
+
+model CareerGoal {
+  id         String    @id @default(uuid())
+  title      String
+  targetDate DateTime? @db.Date
+  status     String    @default("ACTIVE") // ACTIVE | ACHIEVED | DROPPED
+  notes      String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+}
+
+model Skill {
+  id          String    @id @default(uuid())
+  name        String
+  level       Int       @default(1) // 1 beginner .. 5 expert
+  targetLevel Int? // where you want to get to
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+}
+
+model Certification {
+  id        String    @id @default(uuid())
+  name      String
+  issuer    String?
+  issuedOn  DateTime? @db.Date
+  expiresOn DateTime? @db.Date
+  /// Optional link to a stored certificate in the document vault.
+  documentId String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+}
+
+/// A job application or opportunity moving through stages.
+model JobApplication {
+  id         String    @id @default(uuid())
+  company    String
+  role       String
+  stage      String    @default("APPLIED") // WISHLIST | APPLIED | INTERVIEWING | OFFER | REJECTED | WITHDRAWN | ACCEPTED
+  appliedOn  DateTime? @db.Date
+  /// Next interview, follow-up or decision date; a reminder is created for it.
+  nextStepOn DateTime? @db.Date
+  nextStep   String?
+  notesEnc   Bytes?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  @@index([stage])
+}

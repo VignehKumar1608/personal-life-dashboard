@@ -21,6 +21,7 @@ interface Summary {
     projectedCompletion: string | null; delayDays: number | null; alerts: { severity: string; message: string }[]; alertCount: number;
     nextPayments: { id: string; name: string; amount: number; dueDate: string }[];
   };
+  career: { activeApplications: number; nextSteps: { id: string; company: string; nextStep: string | null; date: string }[]; certificationsExpiring: { id: string; name: string; expiresOn: string; expired: boolean }[] };
   health: { upcomingAppointments: { id: string; title: string; date: string; time: string | null }[]; refillsSoon: { id: string; name: string; refillDate: string }[] };
   savings: { totalValue: number; gain: number; staleCount: number; goals: { id: string; name: string; progressPct: number; status: string }[] };
   tasks: { open: number; overdue: number; next: { id: string; title: string; dueDate: string | null; overdue: boolean }[] };
@@ -188,6 +189,18 @@ export default function HomePage() {
           </div>
           <ul className="list">
             {s.tasks.next.map((t) => <li key={t.id}><span>{t.title}</span><span className={`small ${t.overdue ? "bad" : "muted"}`}>{t.dueDate ? formatDate(t.dueDate) : "No date"}</span></li>)}
+          </ul>
+        </div>
+      )}
+      {(s.career.nextSteps.length > 0 || s.career.certificationsExpiring.length > 0) && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h2 style={{ margin: 0 }}>Career</h2>
+            <Link href="/career">{s.career.activeApplications} application{s.career.activeApplications === 1 ? "" : "s"} open</Link>
+          </div>
+          <ul className="list">
+            {s.career.nextSteps.map((a) => <li key={a.id}><span>{a.nextStep || "Next step"}: {a.company}</span><span className="muted small">{formatDate(a.date)}</span></li>)}
+            {s.career.certificationsExpiring.map((c) => <li key={c.id}><span>{c.name} {c.expired ? "expired" : "expires"}</span><span className={`small ${c.expired ? "bad" : "muted"}`}>{formatDate(c.expiresOn)}</span></li>)}
           </ul>
         </div>
       )}

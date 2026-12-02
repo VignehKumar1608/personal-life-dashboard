@@ -87,9 +87,13 @@ Savings goals track target, deadline and contributions; the page shows progress,
 
 A private record of readings (weight, blood pressure, blood sugar, heart rate, other), appointments and medicines. Reading values, notes, doses and appointment notes are encrypted at rest. Health data is never sent to the AI: the advisor only receives debt figures, and the document AI needs an explicit per-request allowance for medical files. Readings show the latest value, the change since the previous one and a 30-day average. Appointments remind the day before and on the day; a medicine's refill date reminds three days before and on the day. Reminder titles carry only the appointment title or medicine name, never the doctor, dose or notes, because they travel through push services. This is a personal record, not medical advice.
 
+## Career
+
+Job applications move through stages (wishlist, applied, interviewing, offer, then accepted, rejected or withdrawn); a next-step date creates a reminder for the day before and the day, and closing the application stops it. Notes are encrypted and reminder titles carry only the step and company. Certifications remind 60 and 14 days before expiry and on the day, and are flagged when expiring or expired. Skills have a current and a target level so the gap is visible, and goals have an optional date and a status. The dashboard shows next steps and expiring certifications.
+
 ## Roadmap
 
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.
 2. **Home construction (done)**: budget by category (approved, revised, paid, billed), contractors with warranties, stages with dependencies and a projected finish date, payment milestones with reminders, alerts (overruns, funding gap, delays), Excel report. Next: document vault, AI assistant.
    **Debt advisor (done)**: side-by-side strategy comparison (works with no AI), and an AI advisor that can only use the finance engine as tools; its answers are saved as drafts with the calculations behind them, and nothing changes until you confirm. Set `ANTHROPIC_API_KEY` (and optionally `ADVISOR_MODEL`) on the API to turn it on. Only debt balances, rates, payments and monthly totals are sent; account numbers, lender names, notes, documents and health data are not.
-3. **Savings and investments (done), health (done).** Next: career, knowledge base, document AI, PDF/Excel reports.
+3. **Savings and investments (done), health (done), career (done).** Next: knowledge base, document AI, PDF/Excel reports.
