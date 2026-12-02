@@ -4,6 +4,7 @@ import { formatMonth, rupeesShort } from "@/lib/format";
 export interface ProjMonth {
   month: string;
   surplus: number;
+  commitments: number;
   cashEnd: number;
   oneOffNames: string[];
   flags: string[];

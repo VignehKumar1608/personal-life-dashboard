@@ -1,10 +1,13 @@
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import Svg, { Circle, G, Text as SvgText } from "react-native-svg";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type TextInputProps, type ViewStyle } from "react-native";
 
 export function useTheme() {
   const dark = useColorScheme() === "dark";
   return dark
-    ? { bg: "#0f1115", card: "#181b21", text: "#e8eaee", muted: "#9aa1ad", line: "#2a2e36", accent: "#6c9cff", onAccent: "#0b1020", bad: "#ff8a80", badSoft: "#3a1f1d", warn: "#ffcc80", warnSoft: "#3a2d17", good: "#7bd88f" }
-    : { bg: "#f5f6f8", card: "#ffffff", text: "#16181d", muted: "#5d6573", line: "#e3e6ea", accent: "#2557d6", onAccent: "#ffffff", bad: "#b3261e", badSoft: "#fde7e5", warn: "#8a5300", warnSoft: "#fbefd9", good: "#1b7a3d" };
+    ? { bg: "#0b0d11", card: "#14181e", text: "#e8eaee", muted: "#9aa1ad", line: "#262d37", accent: "#6c9cff", onAccent: "#0b1020", bad: "#ff8a80", badSoft: "#3a1f1d", warn: "#ffcc80", warnSoft: "#3a2d17", good: "#7bd88f" }
+    : { bg: "#e9e8e5", card: "#f7f6f3", text: "#16181d", muted: "#5d6573", line: "#dedcd6", accent: "#2557d6", onAccent: "#ffffff", bad: "#b3261e", badSoft: "#fde7e5", warn: "#8a5300", warnSoft: "#fbefd9", good: "#1b7a3d" };
 }
 
 export function Screen({ children, onRefresh, refreshing }: { children: React.ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
@@ -94,8 +97,109 @@ export function Row({ children, style }: { children: React.ReactNode; style?: Vi
 
 const s = StyleSheet.create({
   screen: { padding: 16, gap: 12, paddingBottom: 48 },
-  card: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 14, gap: 6 },
-  h: { fontSize: 17, fontWeight: "700" },
-  banner: { borderRadius: 10, padding: 12 },
-  button: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  card: { borderRadius: 22, borderWidth: StyleSheet.hairlineWidth, padding: 16, gap: 6 },
+  h: { fontSize: 18, fontWeight: "700" },
+  banner: { borderRadius: 16, padding: 12 },
+  hero: { borderRadius: 22, padding: 16, minHeight: 112, flexBasis: "47%", flexGrow: 1, overflow: "hidden" },
+  heroIc: { width: 28, height: 28, borderRadius: 9, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" },
+  deco1: { position: "absolute", right: -18, bottom: -26, width: 90, height: 90, borderRadius: 45, backgroundColor: "rgba(255,255,255,0.16)" },
+  deco2: { position: "absolute", right: 40, bottom: -40, width: 70, height: 70, borderRadius: 35, backgroundColor: "rgba(255,255,255,0.12)" },
+  button: { borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, alignItems: "center", justifyContent: "center" },
 });
+
+export type IconName = React.ComponentProps<typeof Ionicons>["name"];
+export type Tone = "hot" | "cool" | "teal" | "gold" | "bad";
+const GRAD: Record<Tone, [string, string]> = { hot: ["#ff8a5c", "#f0498b"], cool: ["#7c5cff", "#3aa0ff"], teal: ["#1fb5a6", "#4cc38a"], gold: ["#f5b942", "#ff8a5c"], bad: ["#e5484d", "#ff8a5c"] };
+const SOFT: Record<Tone, [string, string]> = { hot: ["#ffe4dc", "#e2552f"], cool: ["#e6e0ff", "#5b3fe0"], teal: ["#d9f3ee", "#12907f"], gold: ["#fdecc8", "#b3740a"], bad: ["#fde7e5", "#b3261e"] };
+
+/** Coloured gradient stat card with an icon, like a headline tile. */
+export function Hero({ tone, icon, label, value, sub }: { tone: Tone; icon: IconName; label: string; value: string; sub?: string }) {
+  return (
+    <LinearGradient colors={GRAD[tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Text style={{ color: "#fff", opacity: 0.92, fontSize: 13, flex: 1 }}>{label}</Text>
+        <View style={s.heroIc}><Ionicons name={icon} size={16} color="#fff" /></View>
+      </View>
+      <Text style={{ color: "#fff", fontSize: 26, fontWeight: "700", marginTop: 6 }} adjustsFontSizeToFit numberOfLines={1}>{value}</Text>
+      {sub ? <Text style={{ color: "#fff", opacity: 0.9, fontSize: 12 }} numberOfLines={2}>{sub}</Text> : null}
+      <View pointerEvents="none" style={s.deco1} /><View pointerEvents="none" style={s.deco2} />
+    </LinearGradient>
+  );
+}
+
+/** Round icon chip used at the start of list rows and card headers. */
+export function IconChip({ name, tone = "cool", size = 36 }: { name: IconName; tone?: Tone; size?: number }) {
+  const [bg, fg] = SOFT[tone];
+  return <View style={{ width: size, height: size, borderRadius: size / 3, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}><Ionicons name={name} size={size * 0.5} color={fg} /></View>;
+}
+
+/** Card title with an icon chip. */
+export function CardTitle({ icon, tone, children }: { icon: IconName; tone?: Tone; children: React.ReactNode }) {
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}><IconChip name={icon} tone={tone} /><H>{children}</H></View>;
+}
+
+export const PALETTE = ["#ff7a59", "#f0498b", "#7c5cff", "#2fb7c9", "#f5b942", "#4cc38a", "#8892a6"];
+
+export function Donut({ slices, centre, caption }: { slices: { label: string; value: number }[]; centre: string; caption: string }) {
+  const t = useTheme();
+  const total = slices.reduce((a, x) => a + x.value, 0);
+  const R = 54, C = 2 * Math.PI * R;
+  let offset = 0;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+      <Svg width={140} height={140} viewBox="0 0 140 140" accessibilityLabel={`${caption}: ${centre}`}>
+        <Circle cx={70} cy={70} r={R} fill="none" stroke={t.line} strokeWidth={16} />
+        <G rotation={-90} origin="70, 70">
+          {total > 0 && slices.map((x, i) => {
+            const len = (x.value / total) * C;
+            const dash = Math.max(0, len - 2);
+            const el = <Circle key={x.label} cx={70} cy={70} r={R} fill="none" stroke={PALETTE[i % PALETTE.length]} strokeWidth={16} strokeDasharray={`${dash} ${C - dash}`} strokeDashoffset={-offset} strokeLinecap="round" />;
+            offset += len;
+            return el;
+          })}
+        </G>
+        <SvgText x={70} y={67} fill={t.text} fontSize={15} fontWeight="bold" textAnchor="middle">{centre}</SvgText>
+        <SvgText x={70} y={84} fill={t.muted} fontSize={9} textAnchor="middle">{caption}</SvgText>
+      </Svg>
+      <View style={{ flex: 1, gap: 8 }}>
+        {slices.map((x, i) => (
+          <View key={x.label} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: PALETTE[i % PALETTE.length] }} />
+            <Text style={{ color: t.text, flex: 1, fontSize: 13 }} numberOfLines={1}>{x.label}</Text>
+            <Text style={{ color: t.text, fontWeight: "600", fontSize: 13 }}>{total ? Math.round((x.value / total) * 100) : 0}%</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** Rounded bars; the tallest positive one is highlighted, negatives are red. */
+export function BarsMini({ items }: { items: { label: string; value: number }[] }) {
+  const t = useTheme();
+  if (!items.length) return null;
+  const max = Math.max(1, ...items.map((i) => Math.abs(i.value)));
+  const top = items.reduce((a, b) => (b.value > a.value ? b : a));
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", height: 140, gap: 4 }} accessibilityLabel="Monthly surplus by month">
+      {items.map((i) => (
+        <View key={i.label} style={{ flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
+          <View style={{ width: "70%", maxWidth: 18, height: `${Math.max(6, (Math.abs(i.value) / max) * 80)}%`, borderRadius: 999, backgroundColor: i.value < 0 ? t.bad : i === top ? "#f0498b" : t.line }} />
+          <Text style={{ color: t.muted, fontSize: 9 }}>{i.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function Ring({ pct, size = 44 }: { pct: number; size?: number }) {
+  const t = useTheme();
+  const R = 16, C = 2 * Math.PI * R, p = Math.max(0, Math.min(100, pct));
+  return (
+    <Svg width={size} height={size} viewBox="0 0 40 40" accessibilityLabel={`${p}%`}>
+      <Circle cx={20} cy={20} r={R} fill="none" stroke={t.line} strokeWidth={5} />
+      <G rotation={-90} origin="20, 20"><Circle cx={20} cy={20} r={R} fill="none" stroke={t.accent} strokeWidth={5} strokeLinecap="round" strokeDasharray={`${(p / 100) * C} ${C}`} /></G>
+      <SvgText x={20} y={24} fill={t.text} fontSize={10} fontWeight="bold" textAnchor="middle">{Math.round(p)}</SvgText>
+    </Svg>
+  );
+}
