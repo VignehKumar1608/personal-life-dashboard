@@ -22,6 +22,16 @@ describe("api client", () => {
   const make = (f: typeof fetch, token: string | null = "tok", onUnauthorized = vi.fn()) =>
     ({ api: createClient({ getBaseUrl: () => "https://s.example.com", getToken: () => token, fetch: f, onUnauthorized }), onUnauthorized });
 
+  it("sends a form upload as is, without a JSON content type", async () => {
+    const f = vi.fn(async () => json(201, { id: "d1" }));
+    const form = new FormData();
+    form.append("title", "Passport");
+    await make(f as never).api("/documents", { method: "POST", body: form });
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(init.body).toBe(form);
+    expect(init.headers).not.toHaveProperty("content-type");
+  });
+
   it("sends the bearer token and JSON body", async () => {
     const f = vi.fn(async () => json(200, { ok: true }));
     await make(f as never).api("/x", { method: "POST", body: { a: 1 } });

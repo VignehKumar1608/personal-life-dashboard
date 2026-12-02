@@ -95,3 +95,108 @@ export function contributionBody(b: Record<string, unknown>): Record<string, unk
 }
 
 export const nextYear = (iso: string) => `${Number(iso.slice(0, 4)) + 1}${iso.slice(4, 10)}`;
+
+// ----- Health -----
+export const METRIC_LABEL: Record<string, string> = { weight: "Weight", blood_pressure: "Blood pressure", blood_sugar: "Blood sugar", heart_rate: "Heart rate", other: "Other" };
+export const APPT_FIELDS: Field[] = [
+  { key: "title", label: "Appointment", type: "text", required: true, placeholder: "e.g. Dentist check-up" },
+  { key: "doctor", label: "Doctor or clinic", type: "text" },
+  { key: "date", label: "Date", type: "date", required: true },
+  { key: "time", label: "Time (HH:MM)", type: "text", placeholder: "16:30" },
+  { key: "notes", label: "Notes", type: "multiline" },
+  { key: "remind", label: "Remind me", type: "switch", defaultValue: true },
+];
+export const MED_FIELDS: Field[] = [
+  { key: "name", label: "Medicine", type: "text", required: true },
+  { key: "dosage", label: "Dosage", type: "text", placeholder: "e.g. 1 tablet after food" },
+  { key: "startDate", label: "Started on", type: "date" },
+  { key: "endDate", label: "Ends on", type: "date" },
+  { key: "refillDate", label: "Refill by", type: "date" },
+  { key: "notes", label: "Notes", type: "multiline" },
+];
+export const METRIC_FIELDS: Field[] = [
+  { key: "kind", label: "Reading", type: "select", defaultValue: "weight", options: Object.entries(METRIC_LABEL) },
+  { key: "values", label: "Value", type: "numlist", required: true, hint: "Blood pressure takes two numbers, e.g. 120, 80", placeholder: "72.5" },
+  { key: "measuredOn", label: "Measured on", type: "date", required: true },
+  { key: "note", label: "Note", type: "text" },
+];
+
+// ----- Career -----
+export const STAGE_OPTIONS: [string, string][] = [["WISHLIST", "Wishlist"], ["APPLIED", "Applied"], ["INTERVIEWING", "Interviewing"], ["OFFER", "Offer"], ["ACCEPTED", "Accepted"], ["REJECTED", "Rejected"], ["WITHDRAWN", "Withdrawn"]];
+export const APPLICATION_FIELDS: Field[] = [
+  { key: "company", label: "Company", type: "text", required: true },
+  { key: "role", label: "Role", type: "text", required: true },
+  { key: "stage", label: "Stage", type: "select", defaultValue: "APPLIED", options: STAGE_OPTIONS },
+  { key: "appliedOn", label: "Applied on", type: "date" },
+  { key: "nextStep", label: "Next step", type: "text", placeholder: "e.g. Technical round" },
+  { key: "nextStepOn", label: "Next step date", type: "date" },
+  { key: "notes", label: "Notes", type: "multiline" },
+];
+export const CERT_FIELDS: Field[] = [
+  { key: "name", label: "Certification", type: "text", required: true },
+  { key: "issuer", label: "Issued by", type: "text" },
+  { key: "issuedOn", label: "Issued on", type: "date" },
+  { key: "expiresOn", label: "Expires on", type: "date" },
+];
+
+// ----- Knowledge -----
+export const NOTE_FIELDS: Field[] = [
+  { key: "title", label: "Title", type: "text", required: true },
+  { key: "body", label: "Note", type: "multiline" },
+  { key: "tags", label: "Tags", type: "textlist", hint: "Separate with commas" },
+  { key: "pinned", label: "Pin to the top", type: "switch" },
+  { key: "locked", label: "Lock (store encrypted)", type: "switch" },
+];
+
+// ----- Documents -----
+export const DOC_CATEGORIES: [string, string][] = [
+  ["loan_agreement", "Loan agreement"], ["loan_statement", "Loan statement"], ["property", "Property"], ["construction_plan", "Construction plan"],
+  ["insurance_policy", "Insurance policy"], ["insurance_receipt", "Insurance receipt"], ["medical_report", "Medical report"], ["prescription", "Prescription"],
+  ["employment", "Employment"], ["salary_slip", "Salary slip"], ["tax", "Tax"], ["identity", "Identity"], ["warranty", "Warranty"], ["note", "Note"], ["other", "Other"],
+];
+export const DOC_LABEL: Record<string, string> = Object.fromEntries(DOC_CATEGORIES);
+export const DOC_FIELDS: Field[] = [
+  { key: "title", label: "Title", type: "text", required: true },
+  { key: "category", label: "Type", type: "select", defaultValue: "other", options: DOC_CATEGORIES },
+  { key: "description", label: "Description", type: "multiline" },
+  { key: "relatedPerson", label: "Related person", type: "text" },
+  { key: "tags", label: "Tags", type: "textlist", hint: "Separate with commas" },
+  { key: "expiryDate", label: "Expires on", type: "date" },
+];
+
+// ----- Construction -----
+export const STAGE_STATUS: [string, string][] = [["NOT_STARTED", "Not started"], ["IN_PROGRESS", "In progress"], ["DONE", "Done"], ["BLOCKED", "Blocked"]];
+export const EXPENSE_STATUS: [string, string][] = [["PAID", "Paid"], ["COMMITTED", "Committed"]];
+export const STAGE_FIELDS: Field[] = [
+  { key: "name", label: "Stage", type: "text", required: true },
+  { key: "status", label: "Status", type: "select", defaultValue: "NOT_STARTED", options: STAGE_STATUS },
+  { key: "completionPct", label: "Complete, %", type: "int", defaultValue: "0" },
+  { key: "plannedStart", label: "Planned start", type: "date" },
+  { key: "plannedEnd", label: "Planned end", type: "date" },
+  { key: "budget", label: "Budget", type: "money" },
+];
+/** Categories come from the project, so the expense form is built per project. */
+export const expenseFields = (cats: { id: string; name: string }[]): Field[] => [
+  { key: "date", label: "Date", type: "date", required: true },
+  { key: "amount", label: "Amount", type: "money", required: true },
+  { key: "categoryId", label: "Category", type: "select", required: true, options: cats.map((c) => [c.id, c.name] as [string, string]) },
+  { key: "status", label: "Status", type: "select", defaultValue: "PAID", options: EXPENSE_STATUS },
+  { key: "paymentMethod", label: "Paid by", type: "text", placeholder: "UPI, cheque, cash" },
+  { key: "invoiceNumber", label: "Invoice / bill no.", type: "text" },
+  { key: "notes", label: "Notes", type: "multiline" },
+];
+export const MILESTONE_PAY_FIELDS: Field[] = [
+  { key: "paidDate", label: "Paid on", type: "date", required: true },
+  { key: "amount", label: "Amount paid", type: "money", keepWhenBlank: true, hint: "Leave blank for the full amount" },
+  { key: "invoiceNumber", label: "Invoice no.", type: "text", keepWhenBlank: true },
+  { key: "paymentMethod", label: "Paid by", type: "text", keepWhenBlank: true },
+];
+export const PROJECT_FIELDS: Field[] = [
+  { key: "name", label: "Project name", type: "text", required: true, placeholder: "e.g. Our house" },
+  { key: "location", label: "Location", type: "text" },
+  { key: "plotDimensions", label: "Plot size", type: "text", placeholder: "30 x 40 ft" },
+  { key: "floors", label: "Floors", type: "int" },
+  { key: "startDate", label: "Start date", type: "date" },
+  { key: "targetCompletion", label: "Target completion", type: "date" },
+  { key: "fundsAvailable", label: "Money secured (loan + own)", type: "money" },
+];

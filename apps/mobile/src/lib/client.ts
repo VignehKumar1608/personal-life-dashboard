@@ -35,11 +35,13 @@ export function createClient(cfg: ClientConfig) {
     if (!base) throw new ApiError(0, "Set the server address first");
     const token = cfg.getToken();
     const headers: Record<string, string> = {};
-    if (init.body !== undefined) headers["content-type"] = "application/json";
+    // A form upload sets its own content type (with the boundary); everything else is JSON.
+    const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+    if (init.body !== undefined && !isForm) headers["content-type"] = "application/json";
     if (token && init.auth !== false) headers.authorization = `Bearer ${token}`;
     let res: Response;
     try {
-      res = await f(`${base}${path}`, { method: init.method ?? "GET", headers, body: init.body !== undefined ? JSON.stringify(init.body) : undefined });
+      res = await f(`${base}${path}`, { method: init.method ?? "GET", headers, body: init.body === undefined ? undefined : isForm ? (init.body as FormData) : JSON.stringify(init.body) });
     } catch {
       throw new ApiError(0, "Could not reach the server. Check your connection and the server address.");
     }
