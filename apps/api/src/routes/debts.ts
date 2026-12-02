@@ -10,7 +10,7 @@ import { syncDebtReminders } from "../reminders.js";
 const paise = z.number().int().nonnegative();
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-const DebtInput = z.object({
+export const DebtInput = z.object({
   name: z.string().min(1),
   category: z.enum(["HOME_LOAN", "LAND_LOAN", "PERSONAL_LOAN", "PRIVATE_FINANCE", "GOLD_LOAN", "VEHICLE_LOAN", "CREDIT_CARD", "FAMILY_BORROWING", "INTEREST_ONLY", "OTHER"]),
   customCategory: z.string().nullish(),
@@ -68,6 +68,15 @@ function debtData(ctx: Ctx, d: Partial<z.infer<typeof DebtInput>>) {
     interestDueDates: interestDueDates?.map(toDate),
     ...(accountNumber !== undefined ? { accountNumberEnc: ctx.cipher.encrypt(accountNumber) } : {}),
   };
+}
+
+/** Creates a debt with its staged-loan plan, audit entry and reminder. Shared by the route and the import script. */
+export async function createDebt(ctx: Ctx, body: z.infer<typeof DebtInput>) {
+  const d = await ctx.prisma.debt.create({ data: debtData(ctx, body) as Prisma.DebtCreateInput });
+  await saveDisbursements(ctx, d.id, body.disbursements);
+  await audit(ctx, "create", "debt", d.id);
+  await syncDebtReminders(ctx, d);
+  return d;
 }
 
 export function debtOut(ctx: Ctx, d: Debt) {
@@ -143,11 +152,7 @@ export async function debtRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   app.post("/debts", async (req, reply) => {
-    const body = DebtInput.parse(req.body);
-    const d = await ctx.prisma.debt.create({ data: debtData(ctx, body) as Prisma.DebtCreateInput });
-    await saveDisbursements(ctx, d.id, body.disbursements);
-    await audit(ctx, "create", "debt", d.id);
-    await syncDebtReminders(ctx, d);
+    const d = await createDebt(ctx, DebtInput.parse(req.body));
     return reply.code(201).send(debtOut(ctx, d));
   });
 

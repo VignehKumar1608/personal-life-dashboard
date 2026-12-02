@@ -124,3 +124,7 @@ How the app copes with open models: all arithmetic is done in code, answers are 
 2. **Home construction (done)**: budget by category (approved, revised, paid, billed), contractors with warranties, stages with dependencies and a projected finish date, payment milestones with reminders, alerts (overruns, funding gap, delays), Excel report. Next: document vault, AI assistant.
    **Debt advisor (done)**: side-by-side strategy comparison (works with no AI), and an AI advisor that can only use the finance engine as tools; its answers are saved as drafts with the calculations behind them, and nothing changes until you confirm. Configure a model (see "AI models") to turn it on. Only debt balances, rates, payments and monthly totals are sent; account numbers, lender names, notes, documents and health data are not.
 3. **Savings and investments (done), health (done), career (done), knowledge base (done), assistant (done), reports (done).** Everything in the PRD list is now built; what remains is trying it on real devices and with real keys.
+
+## Importing debts from a file
+
+`pnpm --filter @pld/api debts:import` adds debts from a local JSON file. Set `DEBTS_FILE` to its path. The file is an array of debt objects as accepted by `POST /debts` (amounts in paise, dates as `YYYY-MM-DD`). It refuses to run if debts already exist. Keep the file out of git: it holds real figures.
