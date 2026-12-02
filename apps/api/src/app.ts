@@ -15,6 +15,7 @@ import { deviceRoutes } from "./routes/devices.js";
 import { savingsRoutes } from "./routes/savings.js";
 import { healthRoutes } from "./routes/health.js";
 import { careerRoutes } from "./routes/career.js";
+import { knowledgeRoutes } from "./routes/knowledge.js";
 import { taskRoutes } from "./routes/tasks.js";
 import { documentRoutes } from "./routes/documents.js";
 import { FileStore } from "./lib/files.js";
@@ -96,6 +97,7 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   await savingsRoutes(app, ctx);
   await healthRoutes(app, ctx);
   await careerRoutes(app, ctx);
+  await knowledgeRoutes(app, ctx);
   return { app, ctx, notifier };
 }
 
