@@ -5,6 +5,7 @@ import type { Ctx } from "../app.js";
 import { addDays, fromDate, toDate, todayIn } from "../lib/dates.js";
 import { monthlyEquivalent } from "./cash.js";
 import { savingsSummary } from "./savings.js";
+import { healthSummary } from "./health.js";
 import { computeOverview } from "./construction.js";
 
 export const HIGH_INTEREST_PCT = 18;
@@ -132,6 +133,7 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
     })() : null;
 
     const savings = await savingsSummary(ctx);
+    const health = await healthSummary(ctx);
 
     // ---- Tasks ----
     const openTasks = await ctx.prisma.task.findMany({
@@ -179,6 +181,7 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
       },
       construction,
       tasks,
+      health,
       savings: { totalValue: savings.totalValue, gain: savings.gain, staleCount: savings.staleCount, goals: savings.goals.slice(0, 4) },
       upcoming,
       pendingPayments: pendingPayments.map((p) => ({

@@ -21,6 +21,7 @@ interface Summary {
     projectedCompletion: string | null; delayDays: number | null; alerts: { severity: string; message: string }[]; alertCount: number;
     nextPayments: { id: string; name: string; amount: number; dueDate: string }[];
   };
+  health: { upcomingAppointments: { id: string; title: string; date: string; time: string | null }[]; refillsSoon: { id: string; name: string; refillDate: string }[] };
   savings: { totalValue: number; gain: number; staleCount: number; goals: { id: string; name: string; progressPct: number; status: string }[] };
   tasks: { open: number; overdue: number; next: { id: string; title: string; dueDate: string | null; overdue: boolean }[] };
   renewals: { id: string; name: string; category: string; renewalDate: string; premiumAmount: number | null }[];
@@ -187,6 +188,18 @@ export default function HomePage() {
           </div>
           <ul className="list">
             {s.tasks.next.map((t) => <li key={t.id}><span>{t.title}</span><span className={`small ${t.overdue ? "bad" : "muted"}`}>{t.dueDate ? formatDate(t.dueDate) : "No date"}</span></li>)}
+          </ul>
+        </div>
+      )}
+      {(s.health.upcomingAppointments.length > 0 || s.health.refillsSoon.length > 0) && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h2 style={{ margin: 0 }}>Health</h2>
+            <Link href="/health">Open</Link>
+          </div>
+          <ul className="list">
+            {s.health.upcomingAppointments.map((a) => <li key={a.id}><span>{a.title}</span><span className="muted small">{formatDate(a.date)}{a.time ? ` ${a.time}` : ""}</span></li>)}
+            {s.health.refillsSoon.map((m) => <li key={m.id}><span>Refill {m.name}</span><span className="muted small">{formatDate(m.refillDate)}</span></li>)}
           </ul>
         </div>
       )}
