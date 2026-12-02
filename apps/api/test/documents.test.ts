@@ -160,14 +160,14 @@ const READING = {
 };
 
 describe("document vault: AI reading", () => {
-  it("needs a key, and does not read Word files", async () => {
+  it("needs a key, and refuses a Word file with no readable text", async () => {
     const t = await ready();
     const doc = (await upload(t, "/documents", loanDoc, { name: "a.pdf", data: PDF("a") })).body;
     expect((await t.call("POST", `/documents/${doc.id}/extract`, {})).status).toBe(503);
     const m = model(READING);
     const t2 = await ready({ llm: m });
     const word = (await upload(t2, "/documents", loanDoc, { name: "a.docx", data: Buffer.from("PK\x03\x04zip") })).body;
-    expect((await t2.call("POST", `/documents/${word.id}/extract`, {})).status).toBe(415);
+    expect((await t2.call("POST", `/documents/${word.id}/extract`, {})).status).toBe(422);
     expect(m.calls).toHaveLength(0);
   });
 

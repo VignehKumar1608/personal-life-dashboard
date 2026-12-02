@@ -10,7 +10,7 @@ export interface DocVersion { version: number; fileName: string; mimeType: strin
 export interface ImportantDate { id: string; label: string; date: string; remind: boolean }
 export interface Doc {
   id: string; title: string; category: string; description: string | null; relatedPerson: string | null; tags: string[]; expiryDate: string | null;
-  importantDates: ImportantDate[]; uploadedAt: string; current: Omit<DocVersion, "sha256"> | null; versions: DocVersion[];
+  importantDates: ImportantDate[]; uploadedAt: string; contentMatch?: string | null; current: Omit<DocVersion, "sha256"> | null; versions: DocVersion[];
 }
 export interface DocDetail extends Doc {
   links: { id: string; entityType: string; entityId: string }[];

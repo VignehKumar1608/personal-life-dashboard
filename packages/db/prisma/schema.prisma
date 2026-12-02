@@ -473,6 +473,9 @@ model DocumentVersion {
   sizeBytes   Int
   sha256      String
   uploadedAt  DateTime             @default(now())
+  /// Text read from the file for search, encrypted. Null until indexed or when the file has no readable text (e.g. a photo).
+  textEnc     Bytes?
+  textIndexedAt DateTime?
   extractions DocumentExtraction[]
 
   @@unique([documentId, version])

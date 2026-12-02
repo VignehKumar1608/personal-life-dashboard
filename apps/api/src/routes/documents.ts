@@ -9,6 +9,7 @@ import { makeLlm, type LlmClient } from "../advisor/advisor.js";
 import { AI_READABLE, extractFromFile, ExtractionFailed, type ExtractionBody } from "../advisor/extract.js";
 import { checkFileContent, cleanFileName, extensionOf, FILE_TYPES } from "../lib/files.js";
 import { fromDate, toDate } from "../lib/dates.js";
+import { extractDocumentText, matchSnippet } from "../lib/doctext.js";
 import { toJson } from "../lib/serialize.js";
 import { upsertSourced } from "../reminders.js";
 
@@ -36,6 +37,8 @@ const Patch = Meta.partial().extend({ importantDates: z.array(ImportantDate).max
 const LinkInput = z.object({ entityType: z.enum(["debt", "policy", "construction_project"]), entityId: z.string().uuid() });
 
 type Full = Document & { versions: DocumentVersion[] };
+
+const OFFICE_TYPES = new Set([FILE_TYPES.docx!, FILE_TYPES.xlsx!]);
 
 function view(d: Full) {
   const versions = [...d.versions].sort((a, b) => b.version - a.version);
@@ -104,15 +107,48 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
     return { fields, file };
   }
 
+  /** Reads the file's text for search. A file that cannot be read stays uploaded and is simply not searchable by content. */
+  async function indexVersion(id: string, mime: string, data: Buffer) {
+    let text = "";
+    try {
+      text = await extractDocumentText(mime, data);
+    } catch {
+      text = "";
+    }
+    await ctx.prisma.documentVersion.update({ where: { id }, data: { textEnc: ctx.cipher.encrypt(text), textIndexedAt: ctx.now() } });
+  }
+
+  /** Content matches for a search: the newest version of each document, decrypted one at a time so memory stays flat. */
+  async function contentMatches(q: string): Promise<Map<string, string>> {
+    const rows = await ctx.prisma.documentVersion.findMany({
+      where: { textEnc: { not: null }, document: { deletedAt: null } },
+      select: { documentId: true, version: true, textEnc: true },
+      orderBy: [{ documentId: "asc" }, { version: "desc" }],
+      take: 3000,
+    });
+    const hits = new Map<string, string>();
+    const seen = new Set<string>();
+    for (const r of rows) {
+      if (seen.has(r.documentId)) continue; // newest version only
+      seen.add(r.documentId);
+      const text = ctx.cipher.decrypt(Buffer.from(r.textEnc!));
+      const snip = text ? matchSnippet(text, q) : null;
+      if (snip) hits.set(r.documentId, snip);
+    }
+    return hits;
+  }
+
   async function addVersion(doc: Full, file: Upload["file"]) {
     const sha = createHash("sha256").update(file.data).digest("hex");
     if (doc.versions.some((v) => v.sha256 === sha)) throw new HttpError(409, "This exact file is already stored for this document");
     const key = await ctx.files.put(file.data);
     const next = Math.max(0, ...doc.versions.map((v) => v.version)) + 1;
     try {
-      return await ctx.prisma.documentVersion.create({
+      const v = await ctx.prisma.documentVersion.create({
         data: { documentId: doc.id, version: next, storageKey: key, fileName: file.name, mimeType: FILE_TYPES[file.ext]!, sizeBytes: file.data.length, sha256: sha },
       });
+      await indexVersion(v.id, v.mimeType, file.data);
+      return v;
     } catch (e) {
       await ctx.files.remove(key);
       throw e;
@@ -127,12 +163,15 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
     const where: Prisma.DocumentWhereInput = { deletedAt: null };
     if (q.category) where.category = q.category;
     if (q.tag) where.tags = { has: q.tag };
+    let hits = new Map<string, string>();
     if (q.q) {
       const t = q.q.trim();
+      hits = t.length >= 2 ? await contentMatches(t) : hits;
       where.OR = [
         { title: { contains: t, mode: "insensitive" } }, { description: { contains: t, mode: "insensitive" } },
         { relatedPerson: { contains: t, mode: "insensitive" } }, { tags: { has: t.toLowerCase() } },
         { versions: { some: { fileName: { contains: t, mode: "insensitive" } } } },
+        ...(hits.size ? [{ id: { in: [...hits.keys()] } }] : []),
       ];
     }
     if (q.expiringInDays !== undefined) {
@@ -141,7 +180,20 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
       where.expiryDate = { not: null, lte: end };
     }
     const rows = await ctx.prisma.document.findMany({ where, include: { versions: true }, orderBy: { uploadedAt: "desc" }, take: 200 });
-    return rows.map(view);
+    return rows.map((d) => ({ ...view(d), contentMatch: hits.get(d.id) ?? null }));
+  });
+
+  /** Reads the text of files stored before search existed, or whose reading failed earlier. */
+  app.post("/documents/reindex", async () => {
+    const todo = await ctx.prisma.documentVersion.findMany({ where: { textIndexedAt: null, document: { deletedAt: null } }, take: 200, orderBy: { uploadedAt: "desc" } });
+    let readable = 0;
+    for (const v of todo) {
+      await indexVersion(v.id, v.mimeType, await ctx.files.get(v.storageKey));
+      const row = await ctx.prisma.documentVersion.findUniqueOrThrow({ where: { id: v.id }, select: { textEnc: true } });
+      if (row.textEnc) readable++;
+    }
+    const remaining = await ctx.prisma.documentVersion.count({ where: { textIndexedAt: null, document: { deletedAt: null } } });
+    return { processed: todo.length, readable, remaining };
   });
 
   // ---------- create ----------
@@ -267,10 +319,21 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
       throw new HttpError(403, "This is a health or identity document. It is only sent to the AI if you explicitly allow it for this request.");
     }
     const v = [...doc.versions].sort((a, c) => c.version - a.version)[0]!;
-    if (!AI_READABLE.has(v.mimeType)) throw new HttpError(415, "The AI can read PDFs, images and text files. Word and Excel files are not supported yet.");
+    const office = OFFICE_TYPES.has(v.mimeType);
+    if (!AI_READABLE.has(v.mimeType) && !office) throw new HttpError(415, "The AI can read PDFs, images, Word, Excel and text files.");
     if (v.sizeBytes > 20 * 1024 * 1024) throw new HttpError(413, "This file is too large for the AI reader (20 MB)");
+    let mime = v.mimeType;
+    let data = await ctx.files.get(v.storageKey);
+    if (office) {
+      // Word and Excel are converted to plain text here and sent as text, never as the original file.
+      let text = "";
+      try { text = await extractDocumentText(mime, data); } catch { text = ""; }
+      if (!text) throw new HttpError(422, "No readable text could be found in this file.");
+      data = Buffer.from(text, "utf8");
+      mime = "text/plain";
+    }
     try {
-      const body = await extractFromFile({ client, model: ctx.env.ADVISOR_MODEL, mime: v.mimeType, data: await ctx.files.get(v.storageKey), title: doc.title });
+      const body = await extractFromFile({ client, model: ctx.env.ADVISOR_MODEL, mime, data, title: doc.title });
       const row = await ctx.prisma.documentExtraction.create({ data: { documentId: id, versionId: v.id, bodyEnc: ctx.cipher.encrypt(JSON.stringify(body))! } });
       await audit(ctx, "ai-extract", "document", id, { version: v.version, sensitive: SENSITIVE.has(doc.category) });
       return reply.code(201).send({ id: row.id, status: row.status, createdAt: row.createdAt.toISOString(), ...body });

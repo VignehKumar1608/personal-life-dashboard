@@ -35,11 +35,11 @@ export default function DocumentsPage() {
 
   return (
     <>
-      <div className="page-head"><div><h1>Documents</h1><div className="muted small">Files are encrypted on your server. Search covers titles, descriptions, tags and file names.</div></div></div>
+      <div className="page-head"><div><h1>Documents</h1><div className="muted small">Files are encrypted on your server. Search covers titles, descriptions, tags, file names and the text inside PDFs, Word, Excel and text files. Photos and scanned images are not read.</div></div></div>
 
       <div className="card">
         <div className="fields">
-          <label>Search<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, tag or file name" /></label>
+          <label>Search<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, tag, file name or words inside the file" /></label>
           <label>Type<select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All</option>{DOC_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
           <label className="row small"><input type="checkbox" checked={expiring} onChange={(e) => setExpiring(e.target.checked)} />Expiring within 90 days</label>
         </div>
@@ -52,6 +52,7 @@ export default function DocumentsPage() {
                 <Link href={`/documents/${d.id}`}>{d.title}</Link> <span className="pill">{DOC_LABEL[d.category] ?? d.category}</span>
                 {d.versions.length > 1 && <> <span className="pill">v{d.current?.version}</span></>}
                 <br /><span className="muted small">{d.current?.fileName} · {d.current ? size(d.current.sizeBytes) : ""} · added {formatDate(d.uploadedAt)}{d.expiryDate ? ` · expires ${formatDate(d.expiryDate)}` : ""}{d.tags.length ? ` · ${d.tags.join(", ")}` : ""}</span>
+                {d.contentMatch && <><br /><span className="small">Found in the file: {d.contentMatch}</span></>}
               </span>
               {d.current && <a className="btn" href={`/api/documents/${d.id}/versions/${d.current.version}/file`}>Download</a>}
             </li>
