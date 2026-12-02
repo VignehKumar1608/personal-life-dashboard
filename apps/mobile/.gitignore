@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+android/
+ios/
+# Firebase config belongs to the owner's project, never in the repo.
+google-services.json
+*.jks
