@@ -47,6 +47,12 @@ describe("debts", () => {
     expect(s.body.floatingRateNote).toMatch(/Floating/);
   });
 
+  it("starts the schedule next month once this month's EMI is recorded", async () => {
+    const { body } = await t.call("POST", "/debts", loan);
+    await t.call("POST", `/debts/${body.id}/payments`, { kind: "EMI", paidDate: "2027-01-05", amount: 1_112_222 });
+    expect((await t.call("GET", `/debts/${body.id}/schedule`)).body.rows[0].month).toBe("2027-02");
+  });
+
   it("records rate history when the rate changes", async () => {
     const { body } = await t.call("POST", "/debts", loan);
     await t.call("PATCH", `/debts/${body.id}`, { annualRatePct: 10.5 });

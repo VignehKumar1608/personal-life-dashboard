@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { Prisma, type Debt, type DebtPayment } from "@prisma/client";
 import { z } from "zod";
-import { buildSchedule, monthlyInterest, NegativeAmortizationError, paymentDedupeKey } from "@pld/finance-engine";
+import { addMonths, buildSchedule, monthlyInterest, NegativeAmortizationError, paymentDedupeKey } from "@pld/finance-engine";
 import { audit, HttpError, type Ctx } from "../app.js";
 import { big, toJson } from "../lib/serialize.js";
 import { toDate, todayIn } from "../lib/dates.js";
@@ -37,11 +37,21 @@ const DebtInput = z.object({
   collateral: z.string().nullish(),
   accountNumber: z.string().nullish(),
   notes: z.string().nullish(),
+  /** Staged loans: cumulative share released by month. Replaces the stored plan when given. */
+  disbursements: z.array(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/), cumulativePct: z.number().min(0).max(100), confirmed: z.boolean().default(false) })).optional(),
 });
+
+async function saveDisbursements(ctx: Ctx, debtId: string, list: z.infer<typeof DebtInput>["disbursements"]) {
+  if (!list) return;
+  await ctx.prisma.$transaction([
+    ctx.prisma.debtDisbursement.deleteMany({ where: { debtId } }),
+    ctx.prisma.debtDisbursement.createMany({ data: list.map((x) => ({ debtId, month: toDate(`${x.month}-01`), cumulativePct: x.cumulativePct, confirmed: x.confirmed })) }),
+  ]);
+}
 
 function debtData(ctx: Ctx, d: Partial<z.infer<typeof DebtInput>>) {
   const date = (v: string | null | undefined) => (v === undefined ? undefined : v === null ? null : toDate(v));
-  const { accountNumber, interestDueDates, ...rest } = d;
+  const { accountNumber, interestDueDates, disbursements: _d, ...rest } = d;
   return {
     ...rest,
     originalPrincipal: big(d.originalPrincipal),
@@ -119,7 +129,11 @@ export async function debtRoutes(app: FastifyInstance, ctx: Ctx) {
     return debts.map((d) => debtOut(ctx, d));
   });
 
-  app.get("/debts/:id", async (req) => debtOut(ctx, await getDebt(ctx, (req.params as { id: string }).id)));
+  app.get("/debts/:id", async (req) => {
+    const d = await getDebt(ctx, (req.params as { id: string }).id);
+    const disbursements = await ctx.prisma.debtDisbursement.findMany({ where: { debtId: d.id }, orderBy: { month: "asc" } });
+    return { ...debtOut(ctx, d), disbursements: toJson(disbursements) };
+  });
 
   /** Reveals the full loan account number. Audited. */
   app.get("/debts/:id/account-number", async (req) => {
@@ -131,6 +145,7 @@ export async function debtRoutes(app: FastifyInstance, ctx: Ctx) {
   app.post("/debts", async (req, reply) => {
     const body = DebtInput.parse(req.body);
     const d = await ctx.prisma.debt.create({ data: debtData(ctx, body) as Prisma.DebtCreateInput });
+    await saveDisbursements(ctx, d.id, body.disbursements);
     await audit(ctx, "create", "debt", d.id);
     await syncDebtReminders(ctx, d);
     return reply.code(201).send(debtOut(ctx, d));
@@ -149,6 +164,7 @@ export async function debtRoutes(app: FastifyInstance, ctx: Ctx) {
       }
       return tx.debt.update({ where: { id: existing.id }, data });
     });
+    await saveDisbursements(ctx, d.id, body.disbursements);
     await audit(ctx, "update", "debt", d.id, { fields: Object.keys(body) });
     await syncDebtReminders(ctx, d);
     return debtOut(ctx, d);
@@ -174,7 +190,16 @@ export async function debtRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get("/debts/:id/schedule", async (req) => {
     const d = await getDebt(ctx, (req.params as { id: string }).id);
     if (d.annualRatePct === null) throw new HttpError(422, "Add the interest rate to see a schedule");
-    const firstPaymentMonth = todayIn(ctx.env.TIMEZONE, ctx.now()).slice(0, 7);
+    const today = todayIn(ctx.env.TIMEZONE, ctx.now());
+    const thisMonth = today.slice(0, 7);
+    // If this month's regular payment is already recorded, the balance already reflects it: start next month.
+    const paidThisMonth = await ctx.prisma.debtPayment.count({
+      where: {
+        debtId: d.id, deletedAt: null, status: "PAID", kind: { in: ["EMI", "INTEREST_ONLY"] },
+        paidDate: { gte: toDate(`${thisMonth}-01`), lt: toDate(`${addMonths(thisMonth, 1)}-01`) },
+      },
+    });
+    const firstPaymentMonth = paidThisMonth > 0 ? addMonths(thisMonth, 1) : thisMonth;
     try {
       const s = buildSchedule({
         principal: Number(d.outstandingPrincipal),
