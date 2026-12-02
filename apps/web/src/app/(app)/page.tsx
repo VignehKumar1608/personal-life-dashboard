@@ -49,6 +49,7 @@ export default function HomePage() {
           <h1>Overview</h1>
           <div className="muted small">As of {formatDate(s.asOf)}</div>
         </div>
+        <a className="btn" href="/api/reports/finance.xlsx" download>Download Excel report</a>
       </div>
 
       {p.firstNegativeCashMonth ? (

@@ -10,6 +10,7 @@ import { big, toJson } from "../lib/serialize.js";
 import { fromDate, toDate, todayIn } from "../lib/dates.js";
 import { syncMilestoneReminder, syncWarrantyReminder } from "../reminders.js";
 import { buildWorkbook } from "../construction-report.js";
+import { buildConstructionPdf } from "../reports.js";
 
 /** Standard budget lines from the project brief; created with 0 budget so the owner only fills in amounts. */
 export const DEFAULT_CATEGORIES = [
@@ -173,6 +174,16 @@ export async function constructionRoutes(app: FastifyInstance, ctx: Ctx) {
     await audit(ctx, "export", "constructionReport", p.id);
     reply.header("content-type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     reply.header("content-disposition", `attachment; filename="construction-report-${o.today}.xlsx"`);
+    return reply.send(buf);
+  });
+
+  app.get("/construction/projects/:id/report.pdf", async (req, reply) => {
+    const p = await project(ctx, (req.params as { id: string }).id);
+    const o = await computeOverview(ctx, p);
+    const buf = await buildConstructionPdf(p, o);
+    await audit(ctx, "export", "constructionReport", p.id);
+    reply.header("content-type", "application/pdf");
+    reply.header("content-disposition", `attachment; filename="construction-report-${o.today}.pdf"`);
     return reply.send(buf);
   });
 

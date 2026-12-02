@@ -99,9 +99,13 @@ Personal notes with tags, pinning and search over titles, text and tags (case-in
 
 A read-only question box over your data (`/assistant`), using the same `ANTHROPIC_API_KEY` as the advisor. It answers by calling fixed lookups: overview and debts, upcoming reminders, open tasks, savings, construction, insurance and career. It cannot change anything and does no arithmetic of its own; for payoff plans it points to the Advisor page. Each answer is saved with the list of lookups behind it and can be deleted. Not sent to the model, by design and covered by tests: health records and health reminders, documents, knowledge notes (private or not), account and policy numbers, lender names, nominees and notes.
 
+## Reports
+
+The Overview page downloads a finance workbook (summary, debts, the 24-month cash projection, savings goals, insurance) and the construction page downloads the project report as PDF or Excel. Reports carry no account numbers, policy numbers, nominees or notes, and each download is written to the audit log. The PDF is a short printable summary (money, schedule, alerts, budget by category, payments still to make).
+
 ## Roadmap
 
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.
 2. **Home construction (done)**: budget by category (approved, revised, paid, billed), contractors with warranties, stages with dependencies and a projected finish date, payment milestones with reminders, alerts (overruns, funding gap, delays), Excel report. Next: document vault, AI assistant.
    **Debt advisor (done)**: side-by-side strategy comparison (works with no AI), and an AI advisor that can only use the finance engine as tools; its answers are saved as drafts with the calculations behind them, and nothing changes until you confirm. Set `ANTHROPIC_API_KEY` (and optionally `ADVISOR_MODEL`) on the API to turn it on. Only debt balances, rates, payments and monthly totals are sent; account numbers, lender names, notes, documents and health data are not.
-3. **Savings and investments (done), health (done), career (done), knowledge base (done), assistant (done).** Next: PDF/Excel reports.
+3. **Savings and investments (done), health (done), career (done), knowledge base (done), assistant (done), reports (done).** Next: Android screens for the newer modules, content search and Word/Excel reading in the document vault.

@@ -59,7 +59,10 @@ export default function ConstructionPage() {
           <h1>{o?.project.name ?? "Home construction"}</h1>
           <div className="muted small">{o ? [o.project.location, o.project.floors ? `${o.project.floors} floors` : null].filter(Boolean).join(" · ") : " "}</div>
         </div>
-        <a className="btn" href={`/api/construction/projects/${pid}/report.xlsx`} download>Download Excel report</a>
+        <div className="row">
+          <a className="btn" href={`/api/construction/projects/${pid}/report.pdf`} download>Download PDF report</a>
+          <a className="btn" href={`/api/construction/projects/${pid}/report.xlsx`} download>Download Excel report</a>
+        </div>
       </div>
       <div className="row" role="tablist" style={{ marginBottom: 16 }}>
         {TABS.map((t) => (
