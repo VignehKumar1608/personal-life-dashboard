@@ -5,3 +5,5 @@ dist
 !.env.example
 coverage
 *.private.test.ts
+.next
+*.tsbuildinfo

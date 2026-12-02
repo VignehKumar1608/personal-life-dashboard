@@ -79,7 +79,11 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
     const highInterest = debts
       .filter((d) => (d.annualRatePct?.toNumber() ?? 0) >= HIGH_INTEREST_PCT)
       .map((d) => ({ id: d.id, name: d.name, annualRatePct: d.annualRatePct!.toNumber(), outstanding: Number(d.outstandingPrincipal) }));
-    const missingData = debts.filter((d) => d.annualRatePct === null || (!d.emiAmount && !d.interestOnlyAmount)).map((d) => ({ id: d.id, name: d.name }));
+    // A missing rate always matters; a missing monthly payment only for debts that are paid monthly.
+    const paidMonthly = (d: Debt) => d.repaymentKind === "emi" || d.repaymentKind === "interest_only" || d.repaymentKind === "instalment";
+    const missingData = debts
+      .filter((d) => (d.annualRatePct === null && d.repaymentKind !== "instalment") || (paidMonthly(d) && !d.emiAmount && !d.interestOnlyAmount))
+      .map((d) => ({ id: d.id, name: d.name, missing: d.annualRatePct === null ? "rate" : "payment" }));
 
     // ---- Income and fixed costs (monthly equivalents of recurring rules active this month) ----
     const activeNow = rules.filter((r) => fromDate(r.startDate)! <= `${month}-31` && (!r.endDate || fromDate(r.endDate)! >= `${month}-01`));
