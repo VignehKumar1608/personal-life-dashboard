@@ -79,9 +79,13 @@ Upload PDFs, images, Word, Excel, text and CSV files (up to 25 MB) with a type, 
 
 Tasks have an optional due date, priority, type and notes; "remind me" creates a reminder through the shared reminder system and follows edits, completion and deletion. The calendar shows one month of everything dated: loan and card payments, insurance renewals, construction milestones, document expiries and tasks. A task with its own reminder appears once. Items can be marked done from the calendar. The dashboard lists open and overdue tasks.
 
+## Savings and investments
+
+Savings goals track target, deadline and contributions; the page shows progress, the month the target is reached at the planned monthly amount, and the monthly amount needed to hit the deadline. Investments (FD, RD, mutual funds, stocks, gold, other) are entered by hand with no live prices: you record the current value and its date, and values older than 30 days are flagged stale. FD and RD maturity is estimated from the rate and labelled as an estimate unless you enter the bank's maturity amount. Maturity dates create reminders. All calculations are done in the finance engine.
+
 ## Roadmap
 
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.
 2. **Home construction (done)**: budget by category (approved, revised, paid, billed), contractors with warranties, stages with dependencies and a projected finish date, payment milestones with reminders, alerts (overruns, funding gap, delays), Excel report. Next: document vault, AI assistant.
    **Debt advisor (done)**: side-by-side strategy comparison (works with no AI), and an AI advisor that can only use the finance engine as tools; its answers are saved as drafts with the calculations behind them, and nothing changes until you confirm. Set `ANTHROPIC_API_KEY` (and optionally `ADVISOR_MODEL`) on the API to turn it on. Only debt balances, rates, payments and monthly totals are sent; account numbers, lender names, notes, documents and health data are not.
-3. Savings and investments, health, career, knowledge base, document AI, PDF/Excel reports.
+3. **Savings and investments (done).** Next: health, career, knowledge base, document AI, PDF/Excel reports.

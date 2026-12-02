@@ -4,6 +4,7 @@ import { addMonths, projectCashFlow, simulatePayoff, type CashLine, type PayoffD
 import type { Ctx } from "../app.js";
 import { addDays, fromDate, toDate, todayIn } from "../lib/dates.js";
 import { monthlyEquivalent } from "./cash.js";
+import { savingsSummary } from "./savings.js";
 import { computeOverview } from "./construction.js";
 
 export const HIGH_INTEREST_PCT = 18;
@@ -130,6 +131,8 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
       };
     })() : null;
 
+    const savings = await savingsSummary(ctx);
+
     // ---- Tasks ----
     const openTasks = await ctx.prisma.task.findMany({
       where: { deletedAt: null, status: "OPEN" }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }], take: 100,
@@ -176,6 +179,7 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
       },
       construction,
       tasks,
+      savings: { totalValue: savings.totalValue, gain: savings.gain, staleCount: savings.staleCount, goals: savings.goals.slice(0, 4) },
       upcoming,
       pendingPayments: pendingPayments.map((p) => ({
         id: p.id, debtId: p.debtId, debtName: p.debt.name, amount: Number(p.amount), dueDate: fromDate(p.dueDate),

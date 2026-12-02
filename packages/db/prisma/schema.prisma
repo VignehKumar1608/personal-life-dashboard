@@ -701,3 +701,76 @@ model Task {
 
   @@index([status, dueDate])
 }
+
+// ---------- Savings and investments ----------
+
+/// A goal with a target. Current savings = openingAmount + recorded contributions.
+model SavingsGoal {
+  id                    String             @id @default(uuid())
+  name                  String
+  /// emergency_fund | debt_repayment | home_construction | insurance | family | education | retirement | custom
+  kind                  String             @default("custom")
+  targetAmount          BigInt
+  targetDate            DateTime?          @db.Date
+  openingAmount         BigInt             @default(0)
+  monthlyContribution   BigInt             @default(0)
+  /// Only used for projections; 0 or empty means plain addition.
+  expectedAnnualRatePct Decimal?           @db.Decimal(5, 2)
+  /// First month the plan counts from (for planned vs actual).
+  startMonth            DateTime           @db.Date
+  notes                 String?
+  archivedAt            DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  contributions         GoalContribution[]
+}
+
+model GoalContribution {
+  id        String      @id @default(uuid())
+  goalId    String
+  goal      SavingsGoal @relation(fields: [goalId], references: [id])
+  /// First day of the month it counts for.
+  month     DateTime    @db.Date
+  /// Negative for a withdrawal.
+  amount    BigInt
+  note      String?
+  createdAt DateTime    @default(now())
+
+  @@index([goalId, month])
+}
+
+/// A holding whose value the owner enters by hand. The app never assumes live market prices.
+model Investment {
+  id             String            @id @default(uuid())
+  name           String
+  /// savings_account | fd | rd | mutual_fund | stock | gold | ppf_epf | other
+  kind           String
+  institution    String?
+  investedAmount BigInt
+  currentValue   BigInt
+  valueAsOf      DateTime          @db.Date
+  annualRatePct  Decimal?          @db.Decimal(5, 2)
+  startDate      DateTime?         @db.Date
+  maturityDate   DateTime?         @db.Date
+  /// As stated by the bank, when known. Otherwise an estimate is shown for FD and RD.
+  maturityAmount BigInt?
+  /// Monthly deposit for an RD or SIP.
+  monthlyAmount  BigInt?
+  notes          String?
+  closedAt       DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+  values         InvestmentValue[]
+}
+
+model InvestmentValue {
+  id           String     @id @default(uuid())
+  investmentId String
+  investment   Investment @relation(fields: [investmentId], references: [id])
+  asOf         DateTime   @db.Date
+  value        BigInt
+  createdAt    DateTime   @default(now())
+
+  @@unique([investmentId, asOf])
+}
