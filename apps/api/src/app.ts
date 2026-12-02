@@ -12,6 +12,7 @@ import { cashRoutes } from "./routes/cash.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
 import { exportRoutes } from "./routes/export.js";
 import { deviceRoutes } from "./routes/devices.js";
+import { constructionRoutes } from "./routes/construction.js";
 import { WebPushNotifier, type Notifier } from "./notify.js";
 
 export interface Ctx {
@@ -76,6 +77,7 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   await dashboardRoutes(app, ctx);
   await exportRoutes(app, ctx);
   await deviceRoutes(app, ctx, notifier);
+  await constructionRoutes(app, ctx);
   return { app, ctx, notifier };
 }
 

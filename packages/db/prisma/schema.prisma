@@ -465,3 +465,147 @@ model DocumentLink {
 
   @@index([entityType, entityId])
 }
+
+// ---------- Home construction ----------
+
+enum StageStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DONE
+  BLOCKED
+}
+
+/// COMMITTED = agreed or billed but not paid (date = due date). PAID (date = payment date).
+enum ExpenseStatus {
+  COMMITTED
+  PAID
+}
+
+model ConstructionProject {
+  id               String   @id @default(uuid())
+  name             String
+  location         String?
+  plotDimensions   String?
+  builtUpAreaSqft  Decimal? @db.Decimal(10, 2)
+  floors           Int?
+  constructionType String?
+  startDate        DateTime? @db.Date
+  targetCompletion DateTime? @db.Date
+  /// Money secured for the build (loan sanctioned + own money). Used for the funding gap.
+  fundsAvailable   BigInt?
+  architect        String?
+  engineer         String?
+  permissions      String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  deletedAt        DateTime?
+  categories       BudgetCategory[]
+  contractors      Contractor[]
+  stages           ConstructionStage[]
+  expenses         ConstructionExpense[]
+  milestones       PaymentMilestone[]
+}
+
+model BudgetCategory {
+  id        String              @id @default(uuid())
+  projectId String
+  project   ConstructionProject @relation(fields: [projectId], references: [id])
+  name      String
+  approved  BigInt              @default(0)
+  /// Revised budget; when set it replaces the approved amount in every calculation.
+  revised   BigInt?
+  sortOrder Int                 @default(0)
+  expenses  ConstructionExpense[]
+  milestones PaymentMilestone[]
+
+  @@unique([projectId, name])
+}
+
+model Contractor {
+  id             String              @id @default(uuid())
+  projectId      String
+  project        ConstructionProject @relation(fields: [projectId], references: [id])
+  name           String
+  trade          String?
+  phone          String?
+  email          String?
+  contractAmount BigInt?
+  warrantyUntil  DateTime?           @db.Date
+  warrantyNotes  String?
+  workDone       String?
+  workPending    String?
+  notes          String?
+  createdAt      DateTime            @default(now())
+  deletedAt      DateTime?
+  stages         ConstructionStage[]
+  expenses       ConstructionExpense[]
+  milestones     PaymentMilestone[]
+}
+
+model ConstructionStage {
+  id             String              @id @default(uuid())
+  projectId      String
+  project        ConstructionProject @relation(fields: [projectId], references: [id])
+  name           String
+  plannedStart   DateTime?           @db.Date
+  plannedEnd     DateTime?           @db.Date
+  actualStart    DateTime?           @db.Date
+  actualEnd      DateTime?           @db.Date
+  budget         BigInt?
+  status         StageStatus         @default(NOT_STARTED)
+  completionPct  Int                 @default(0)
+  contractorId   String?
+  contractor     Contractor?         @relation(fields: [contractorId], references: [id])
+  /// Ids of stages that must finish first.
+  dependsOn      String[]
+  sortOrder      Int                 @default(0)
+  notes          String?
+  expenses       ConstructionExpense[]
+  milestones     PaymentMilestone[]
+}
+
+model ConstructionExpense {
+  id            String              @id @default(uuid())
+  projectId     String
+  project       ConstructionProject @relation(fields: [projectId], references: [id])
+  categoryId    String
+  category      BudgetCategory      @relation(fields: [categoryId], references: [id])
+  stageId       String?
+  stage         ConstructionStage?  @relation(fields: [stageId], references: [id])
+  contractorId  String?
+  contractor    Contractor?         @relation(fields: [contractorId], references: [id])
+  date          DateTime            @db.Date
+  amount        BigInt
+  status        ExpenseStatus
+  paymentMethod String?
+  invoiceNumber String?
+  notes         String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  deletedAt     DateTime?
+  milestone     PaymentMilestone?
+
+  @@index([projectId, date])
+}
+
+/// A scheduled payment. Creating one also creates a COMMITTED expense; paying it turns that expense into PAID.
+model PaymentMilestone {
+  id           String              @id @default(uuid())
+  projectId    String
+  project      ConstructionProject @relation(fields: [projectId], references: [id])
+  categoryId   String
+  category     BudgetCategory      @relation(fields: [categoryId], references: [id])
+  contractorId String?
+  contractor   Contractor?         @relation(fields: [contractorId], references: [id])
+  stageId      String?
+  stage        ConstructionStage?  @relation(fields: [stageId], references: [id])
+  name         String
+  amount       BigInt
+  dueDate      DateTime            @db.Date
+  status       PaymentStatus       @default(PENDING)
+  expenseId    String?             @unique
+  expense      ConstructionExpense? @relation(fields: [expenseId], references: [id])
+  createdAt    DateTime            @default(now())
+  deletedAt    DateTime?
+}

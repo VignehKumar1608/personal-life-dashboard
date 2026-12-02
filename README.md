@@ -54,5 +54,5 @@ Personal figures never go in this repo. Tests use made-up sample data; files nam
 ## Roadmap
 
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.
-2. Construction, document vault, payoff simulator UI, AI assistant.
+2. **Home construction (done)**: budget by category (approved, revised, paid, billed), contractors with warranties, stages with dependencies and a projected finish date, payment milestones with reminders, alerts (overruns, funding gap, delays), Excel report. Next: AI debt advisor, document vault, payoff simulator UI, AI assistant.
 3. Savings and investments, health, career, knowledge base, document AI, PDF/Excel reports.
