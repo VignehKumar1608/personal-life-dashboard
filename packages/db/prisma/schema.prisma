@@ -609,3 +609,29 @@ model PaymentMilestone {
   createdAt    DateTime            @default(now())
   deletedAt    DateTime?
 }
+
+enum RecommendationStatus {
+  DRAFT
+  CONFIRMED
+  DISMISSED
+}
+
+/// Advisor output. Always starts as DRAFT; nothing changes until the owner confirms it.
+model AdvisorRecommendation {
+  id          String               @id @default(uuid())
+  question    String?
+  title       String
+  summary     String
+  /// { steps: [{action, detail}], assumptions: string[], risks: string[] }
+  body        Json
+  /// Every engine call behind the numbers: [{tool, input, output}]
+  toolTrace   Json                 @default("[]")
+  /// "ai" or "engine" (strategy comparison saved without AI)
+  source      String               @default("ai")
+  status      RecommendationStatus @default(DRAFT)
+  decidedAt   DateTime?
+  decisionNote String?
+  createdAt   DateTime             @default(now())
+
+  @@index([createdAt])
+}
