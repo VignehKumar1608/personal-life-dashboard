@@ -1,0 +1,13 @@
+{
+  "name": "@pld/db",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "validate": "prisma validate",
+    "test": "prisma validate",
+    "typecheck": "echo ok"
+  },
+  "devDependencies": {
+    "prisma": "5.22.0"
+  }
+}

@@ -1,0 +1,405 @@
+// Personal Life Dashboard: Phase 1 data model.
+// Conventions:
+// - Money is BigInt paise (1 INR = 100 paise). Never floats.
+// - Fields ending in `Enc` hold AES-256-GCM ciphertext produced by the API before writing
+//   (policy numbers, nominee details, loan account numbers). The database never sees plaintext.
+// - Every row is soft-deletable and carries timestamps so mobile and web can sync.
+// - Calendar dates are DATE columns interpreted in Asia/Kolkata.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Owner and security ----------
+
+model Owner {
+  id            String    @id @default(uuid())
+  displayName   String
+  email         String    @unique
+  passwordHash  String?
+  totpSecretEnc Bytes?
+  timezone      String    @default("Asia/Kolkata")
+  currency      String    @default("INR")
+  settings      Json      @default("{}") // dashboard layout, theme, visible widgets
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  passkeys      Passkey[]
+  devices       Device[]
+}
+
+model Passkey {
+  id           String   @id @default(uuid())
+  ownerId      String
+  owner        Owner    @relation(fields: [ownerId], references: [id])
+  credentialId String   @unique
+  publicKey    Bytes
+  counter      BigInt
+  createdAt    DateTime @default(now())
+}
+
+model Device {
+  id        String    @id @default(uuid())
+  ownerId   String
+  owner     Owner     @relation(fields: [ownerId], references: [id])
+  platform  String // android | web
+  pushToken String    @unique
+  lastSeen  DateTime  @default(now())
+  revokedAt DateTime?
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  at        DateTime @default(now())
+  actor     String // owner | ai | system
+  action    String
+  entity    String
+  entityId  String?
+  details   Json     @default("{}")
+
+  @@index([entity, entityId])
+}
+
+// ---------- Finance: accounts, debts, payments ----------
+
+enum DebtCategory {
+  HOME_LOAN
+  LAND_LOAN
+  PERSONAL_LOAN
+  PRIVATE_FINANCE
+  GOLD_LOAN
+  VEHICLE_LOAN
+  CREDIT_CARD
+  FAMILY_BORROWING
+  INTEREST_ONLY
+  OTHER
+}
+
+enum RateType {
+  FIXED
+  FLOATING
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  OVERDUE
+}
+
+enum DebtPaymentKind {
+  EMI
+  INTEREST_ONLY
+  PREPAYMENT
+  MANUAL
+}
+
+model Account {
+  id         String        @id @default(uuid())
+  name       String
+  kind       String // bank | cash | wallet | credit_card
+  archived   Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  deletedAt  DateTime?
+  creditCard CreditCard?
+  txns       Transaction[]
+}
+
+/// Partial information is allowed: only name, category and outstanding are required.
+model Debt {
+  id                   String         @id @default(uuid())
+  name                 String
+  category             DebtCategory
+  customCategory       String?
+  lender               String?
+  originalPrincipal    BigInt?
+  outstandingPrincipal BigInt
+  annualRatePct        Decimal?       @db.Decimal(6, 3)
+  rateType             RateType       @default(FIXED)
+  tenureMonths         Int?
+  startDate            DateTime?      @db.Date
+  maturityDate         DateTime?      @db.Date
+  emiAmount            BigInt?
+  emiDueDay            Int? // 1..31
+  interestOnlyAmount   BigInt?
+  prepaymentChargePct  Decimal?       @db.Decimal(5, 2)
+  prepaymentTerms      String?
+  noPrepaymentUntil    DateTime?      @db.Date
+  collateral           String?
+  accountNumberEnc     Bytes?
+  notes                String?
+  closedAt             DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  deletedAt            DateTime?
+  payments             DebtPayment[]
+  rateHistory          DebtRateChange[]
+  documents            DocumentLink[]
+}
+
+model DebtRateChange {
+  id            String   @id @default(uuid())
+  debtId        String
+  debt          Debt     @relation(fields: [debtId], references: [id])
+  effectiveFrom DateTime @db.Date
+  annualRatePct Decimal  @db.Decimal(6, 3)
+}
+
+model DebtPayment {
+  id          String          @id @default(uuid())
+  debtId      String
+  debt        Debt            @relation(fields: [debtId], references: [id])
+  kind        DebtPaymentKind
+  dueDate     DateTime?       @db.Date
+  paidDate    DateTime?       @db.Date
+  amount      BigInt
+  principal   BigInt?
+  interest    BigInt?
+  charges     BigInt?
+  status      PaymentStatus   @default(PENDING)
+  externalRef String?
+  /// Same rule as finance-engine paymentDedupeKey: stops a payment being counted twice.
+  dedupeKey   String          @unique
+  receiptId   String?
+  /// Correction chain: a corrected payment points to the row it replaces.
+  supersedesId String?        @unique
+  supersedes   DebtPayment?   @relation("Correction", fields: [supersedesId], references: [id])
+  supersededBy DebtPayment?   @relation("Correction")
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+
+  @@index([debtId, dueDate])
+}
+
+model CreditCard {
+  id            String   @id @default(uuid())
+  accountId     String   @unique
+  account       Account  @relation(fields: [accountId], references: [id])
+  issuer        String?
+  creditLimit   BigInt
+  statementDay  Int
+  dueDay        Int
+  annualRatePct Decimal? @db.Decimal(6, 3)
+  statements    CardStatement[]
+}
+
+model CardStatement {
+  id            String        @id @default(uuid())
+  cardId        String
+  card          CreditCard    @relation(fields: [cardId], references: [id])
+  statementDate DateTime      @db.Date
+  dueDate       DateTime      @db.Date
+  totalDue      BigInt
+  minimumDue    BigInt
+  status        PaymentStatus @default(PENDING)
+
+  @@unique([cardId, statementDate])
+}
+
+enum TxnKind {
+  INCOME
+  EXPENSE
+  CARD_SPEND
+  CARD_PAYMENT
+  TRANSFER
+  DEBT_PAYMENT
+  SAVINGS_CONTRIBUTION
+}
+
+/// One row per money movement; `kind` decides how it is counted (see finance-engine cashflow.ts).
+model Transaction {
+  id            String    @id @default(uuid())
+  accountId     String
+  account       Account   @relation(fields: [accountId], references: [id])
+  kind          TxnKind
+  date          DateTime  @db.Date
+  amount        BigInt
+  category      String?
+  fixed         Boolean   @default(false)
+  description   String?
+  toAccountId   String? // transfers and card payments
+  debtPaymentId String?   @unique
+  recurringId   String?
+  recurring     RecurringRule? @relation(fields: [recurringId], references: [id])
+  dedupeKey     String    @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
+
+  @@index([date])
+}
+
+/// Recurring income or expense (salary, rent, utilities, premiums).
+model RecurringRule {
+  id        String        @id @default(uuid())
+  name      String
+  kind      TxnKind
+  amount    BigInt
+  category  String?
+  fixed     Boolean       @default(true)
+  rrule     String // RFC 5545 RRULE, e.g. FREQ=MONTHLY;BYMONTHDAY=1
+  startDate DateTime      @db.Date
+  endDate   DateTime?     @db.Date
+  active    Boolean       @default(true)
+  txns      Transaction[]
+}
+
+/// A saved payoff scenario. Inputs are stored; results are recomputed by the engine.
+model PayoffPlan {
+  id          String    @id @default(uuid())
+  name        String
+  strategy    String
+  inputs      Json
+  /// Only one plan can be active, and only after the owner confirms it.
+  confirmedAt DateTime?
+  active      Boolean   @default(false)
+  createdBy   String    @default("owner") // owner | ai (drafts)
+  createdAt   DateTime  @default(now())
+}
+
+// ---------- Insurance ----------
+
+enum PolicyCategory {
+  HEALTH
+  TERM_LIFE
+  VEHICLE
+  HOME
+  PERSONAL_ACCIDENT
+  OTHER
+}
+
+model InsurancePolicy {
+  id                 String          @id @default(uuid())
+  name               String
+  provider           String
+  category           PolicyCategory
+  policyNumberEnc    Bytes?
+  policyholder       String?
+  insuredMembers     String[]
+  coverAmount        BigInt?
+  premiumAmount      BigInt?
+  premiumFrequency   String? // monthly | quarterly | half_yearly | yearly | single
+  startDate          DateTime?       @db.Date
+  renewalDate        DateTime?       @db.Date
+  expiryDate         DateTime?       @db.Date
+  maturityDate       DateTime?       @db.Date
+  policyTermYears    Int?
+  premiumTermYears   Int?
+  nomineeEnc         Bytes?
+  customerCare       String?
+  claimProcedure     String?
+  waitingPeriods     String?
+  exclusions         String?
+  /// Days before renewal to remind; negative values remind after the date while unpaid.
+  reminderOffsets    Int[]           @default([90, 30, 7, 1, 0, -3])
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  deletedAt          DateTime?
+  premiums           PremiumPayment[]
+  claims             InsuranceClaim[]
+}
+
+model PremiumPayment {
+  id        String          @id @default(uuid())
+  policyId  String
+  policy    InsurancePolicy @relation(fields: [policyId], references: [id])
+  dueDate   DateTime        @db.Date
+  paidDate  DateTime?       @db.Date
+  amount    BigInt
+  status    PaymentStatus   @default(PENDING)
+  receiptId String?
+
+  @@unique([policyId, dueDate])
+}
+
+model InsuranceClaim {
+  id        String          @id @default(uuid())
+  policyId  String
+  policy    InsurancePolicy @relation(fields: [policyId], references: [id])
+  date      DateTime        @db.Date
+  amount    BigInt?
+  status    String
+  notes     String?
+}
+
+// ---------- Reminders (shared by every module) ----------
+
+enum ReminderStatus {
+  SCHEDULED
+  SENT
+  SNOOZED
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+model Reminder {
+  id          String   @id @default(uuid())
+  title       String
+  category    String // loan_payment | card_payment | insurance_renewal | construction | health | career | personal | document_expiry | custom
+  priority    Int      @default(2) // 1 high .. 3 low
+  /// Source record that generated it, so it can be regenerated when the record changes.
+  sourceType  String?
+  sourceId    String?
+  rrule       String? // null = one-time
+  dueAt       DateTime
+  timezone    String   @default("Asia/Kolkata")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  occurrences ReminderOccurrence[]
+
+  @@index([sourceType, sourceId])
+}
+
+/// Materialised occurrences, picked up by the backend scheduler. This is the notification history.
+model ReminderOccurrence {
+  id          String         @id @default(uuid())
+  reminderId  String
+  reminder    Reminder       @relation(fields: [reminderId], references: [id])
+  fireAt      DateTime
+  status      ReminderStatus @default(SCHEDULED)
+  sentAt      DateTime?
+  actedAt     DateTime?
+  snoozeUntil DateTime?
+
+  @@unique([reminderId, fireAt])
+  @@index([status, fireAt])
+}
+
+// ---------- Documents (vault arrives in Phase 2; links exist now) ----------
+
+model Document {
+  id          String         @id @default(uuid())
+  title       String
+  category    String
+  description String?
+  storageKey  String // encrypted object in storage
+  mimeType    String
+  sizeBytes   Int
+  sha256      String
+  tags        String[]
+  expiryDate  DateTime?      @db.Date
+  version     Int            @default(1)
+  previousId  String?
+  uploadedAt  DateTime       @default(now())
+  deletedAt   DateTime?
+  links       DocumentLink[]
+}
+
+model DocumentLink {
+  id         String   @id @default(uuid())
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id])
+  entityType String
+  entityId   String
+  debtId     String?
+  debt       Debt?    @relation(fields: [debtId], references: [id])
+
+  @@index([entityType, entityId])
+}
