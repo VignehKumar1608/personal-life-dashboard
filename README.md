@@ -8,16 +8,32 @@ Android (Expo) and responsive web (Next.js) on one TypeScript monorepo.
 | Package | What it does |
 | --- | --- |
 | `packages/finance-engine` | Deterministic money maths: EMI and amortisation schedules, debt payoff simulator (avalanche, snowball, custom, cash-flow-first, hybrid), scenario comparison, required extra payment for a target date, cash-flow summary, month-by-month cash projection (staged construction loans with pre-EMI interest, gold/bullet loans, interest-only and informal debts, shared payments, rate changes, salary growth, shortfall and reserve flags), payment de-duplication. All amounts are integer paise. The AI assistant calls this; it never does arithmetic itself. |
+| `apps/api` | Fastify API for the single owner: login (password + optional authenticator code, hashed session tokens, lockout), debts with payments (split into principal and interest, no double counting, corrections keep history), insurance policies, one shared reminder system, recurring income and bills, planned one-off items, monthly cash-flow report, dashboard summary with a 24-month projection, and full JSON export. |
 | `packages/db` | Prisma/Postgres schema. Sensitive fields (`*Enc`) are encrypted by the API before storage. |
 
-Planned: `apps/api`, `apps/web`, `apps/mobile`.
+Planned: `apps/web`, `apps/mobile`, reminder scheduler with push notifications.
 
 ## Develop
 
+Needs Node 22, pnpm and Postgres 16.
+
 ```sh
 pnpm install
-pnpm test
+cp apps/api/.env.example apps/api/.env    # set DATA_ENCRYPTION_KEY
+pnpm --filter @pld/db exec prisma migrate deploy
+OWNER_EMAIL=you@example.com OWNER_PASSWORD='12+ characters' pnpm --filter @pld/api owner:create --totp
+pnpm --filter @pld/api dev
+pnpm test    # API tests use TEST_DATABASE_URL (default postgresql://pld:pld@localhost:5432/pld_test)
 ```
+
+All money in the API is integer paise; dates are `YYYY-MM-DD` in Asia/Kolkata.
+
+### Security notes
+
+- No sign-up route. The owner is created once from the command line.
+- Loan account numbers, policy numbers, nominee details and the authenticator secret are encrypted with AES-256-GCM before they reach the database. Lists show them masked; revealing one is written to the audit log.
+- Session cookies are httpOnly, SameSite=Strict, and only a SHA-256 hash of the token is stored. Requests from other origins are refused.
+- Keep `DATA_ENCRYPTION_KEY` out of the repo and backed up separately: without it the encrypted fields cannot be read.
 
 Personal figures never go in this repo. Tests use made-up sample data; files named `*.private.test.ts` are git-ignored for checks against real numbers.
 

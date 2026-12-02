@@ -1,0 +1,32 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pld
+          POSTGRES_PASSWORD: pld
+          POSTGRES_DB: pld_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U pld" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://pld:pld@localhost:5432/pld_test
+      DATABASE_URL: postgresql://pld:pld@localhost:5432/pld_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @pld/db exec prisma generate
+      - run: pnpm -r typecheck
+      - run: pnpm -r test
