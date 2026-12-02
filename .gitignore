@@ -7,4 +7,3 @@ coverage
 *.private.test.ts
 .next
 *.tsbuildinfo
-next-env.d.ts
