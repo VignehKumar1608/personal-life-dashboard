@@ -8,11 +8,11 @@ Android (Expo) and responsive web (Next.js) on one TypeScript monorepo.
 | Package | What it does |
 | --- | --- |
 | `packages/finance-engine` | Deterministic money maths: EMI and amortisation schedules, debt payoff simulator (avalanche, snowball, custom, cash-flow-first, hybrid), scenario comparison, required extra payment for a target date, cash-flow summary, month-by-month cash projection (staged construction loans with pre-EMI interest, gold/bullet loans, interest-only and informal debts, shared payments, rate changes, salary growth, shortfall and reserve flags), payment de-duplication. All amounts are integer paise. The AI assistant calls this; it never does arithmetic itself. |
-| `apps/api` | Fastify API for the single owner: login (password + optional authenticator code, hashed session tokens, lockout), debts with payments (split into principal and interest, no double counting, corrections keep history), insurance policies, one shared reminder system, recurring income and bills, planned one-off items, monthly cash-flow report, dashboard summary with a 24-month projection, and full JSON export. |
+| `apps/api` | Fastify API for the single owner: login (password + optional authenticator code, hashed session tokens, lockout), debts with payments (split into principal and interest, no double counting, corrections keep history), insurance policies, one shared reminder system with a server-side scheduler (Web Push; Android FCM plugs into the same `Notifier` interface), recurring income and bills, planned one-off items, monthly cash-flow report, dashboard summary with a 24-month projection, and full JSON export. |
 | `apps/web` | Next.js web app (responsive, light/dark): sign in, overview with 24-month cash chart and alerts, debts with payment recording and repayment schedules, insurance with renewal tracking, reminders. Talks to the API through `/api` so the session cookie stays same-site. |
 | `packages/db` | Prisma/Postgres schema. Sensitive fields (`*Enc`) are encrypted by the API before storage. |
 
-Planned: `apps/mobile`, reminder scheduler with push notifications.
+Planned: `apps/mobile` (Android).
 
 ## Develop
 
@@ -29,6 +29,18 @@ pnpm test    # API tests use TEST_DATABASE_URL (default postgresql://pld:pld@loc
 ```
 
 All money in the API is integer paise; dates are `YYYY-MM-DD` in Asia/Kolkata.
+
+### Push notifications
+
+Reminders are stored on the server and a scheduler (`apps/api/src/scheduler.ts`, runs every minute) sends them, so they arrive when no app is open. Each one is claimed before sending (no double sends, even with two processes), several missed ones for the same due date collapse into one, temporary failures retry up to 5 times, and devices the browser reports as gone are removed.
+
+To enable browser push, create keys once and put them in `apps/api/.env`:
+
+```sh
+npx web-push generate-vapid-keys
+```
+
+Then open Reminders in the web app and press "Turn on". Without keys, reminders still show in the app. On iPhone, add the site to the Home Screen first (needed for web push). Push needs HTTPS in production.
 
 ### Security notes
 
