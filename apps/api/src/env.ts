@@ -11,6 +11,8 @@ const schema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default("mailto:owner@localhost"),
+  /** Android push (Firebase Cloud Messaging). Path to a Firebase service-account JSON file; keep it out of the repo. */
+  FCM_SERVICE_ACCOUNT_FILE: z.string().optional(),
   /** Enables the AI debt advisor. Without it only the deterministic comparison works. */
   ANTHROPIC_API_KEY: z.string().optional(),
   ADVISOR_MODEL: z.string().default("claude-sonnet-5-5"),

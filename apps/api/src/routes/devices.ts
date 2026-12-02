@@ -32,6 +32,18 @@ export async function deviceRoutes(app: FastifyInstance, ctx: Ctx, notifier: Not
     return reply.code(201).send({ id: d.id });
   });
 
+  /** Register or refresh this Android phone. The FCM token is stored once; a rotated token registers again. */
+  app.post("/devices/android", async (req, reply) => {
+    const b = z.object({ token: z.string().min(20).max(4096), label: z.string().max(80).optional() }).parse(req.body);
+    const d = await ctx.prisma.device.upsert({
+      where: { pushToken: b.token },
+      create: { ownerId: req.ownerId!, platform: "android", pushToken: b.token, label: b.label ?? null },
+      update: { revokedAt: null, lastSeen: ctx.now(), label: b.label ?? undefined },
+    });
+    await audit(ctx, "register", "device", d.id);
+    return reply.code(201).send({ id: d.id });
+  });
+
   app.delete("/devices/:id", async (req, reply) => {
     const id = (req.params as { id: string }).id;
     const d = await ctx.prisma.device.findUnique({ where: { id } });
@@ -43,7 +55,7 @@ export async function deviceRoutes(app: FastifyInstance, ctx: Ctx, notifier: Not
   /** Send a test notification to every registered device. */
   app.post("/push/test", async () => {
     if (!notifier.enabled) throw new HttpError(404, "Push notifications are not set up on this server");
-    const devices = await ctx.prisma.device.findMany({ where: { revokedAt: null, platform: "web" } });
+    const devices = await ctx.prisma.device.findMany({ where: { revokedAt: null } });
     let sent = 0;
     for (const d of devices) {
       const r = await notifier.send(d, { title: "Test notification", body: "Reminders will arrive like this.", url: "/reminders", tag: "test" });

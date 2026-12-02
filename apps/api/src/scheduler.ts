@@ -55,7 +55,7 @@ export async function runScheduler(ctx: Ctx, notifier: Notifier): Promise<TickRe
     seen.add(key);
 
     const devices = notifier.enabled
-      ? await ctx.prisma.device.findMany({ where: { revokedAt: null, platform: "web" } })
+      ? await ctx.prisma.device.findMany({ where: { revokedAt: null } })
       : [];
     if (devices.length === 0) {
       result.delivered++; // nothing to push to: it is shown in the app
