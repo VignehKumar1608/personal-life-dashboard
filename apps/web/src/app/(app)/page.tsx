@@ -15,6 +15,12 @@ interface Summary {
   projection: { firstDeficitMonth: string | null; firstNegativeCashMonth: string | null; lowestCash: { month: string; cash: number } | null; unconfirmedItemsExcluded: number; months: ProjMonth[] };
   upcoming: { occurrenceId: string; title: string; category: string; dueDate: string; priority: number }[];
   pendingPayments: { id: string; debtName: string; amount: number; dueDate: string | null; status: string }[];
+  construction: null | {
+    id: string; name: string; totals: { budget: number; paid: number; committed: number; used: number; remaining: number };
+    estimate: { estimatedFinalCost: number; fundingGap: number | null }; currentStage: { name: string; completionPct: number } | null;
+    projectedCompletion: string | null; delayDays: number | null; alerts: { severity: string; message: string }[]; alertCount: number;
+    nextPayments: { id: string; name: string; amount: number; dueDate: string }[];
+  };
   renewals: { id: string; name: string; category: string; renewalDate: string; premiumAmount: number | null }[];
 }
 
@@ -152,6 +158,25 @@ export default function HomePage() {
       </div>
 
       <p className="disclaimer">Figures are calculated from what you have entered. Projections are estimates, not financial advice.</p>
+      {s.construction && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h2 style={{ margin: 0 }}>Home construction</h2>
+            <Link href="/construction">Open</Link>
+          </div>
+          <p className="muted small">
+            {s.construction.name} · paid {rupeesShort(s.construction.totals.paid)} of {rupeesShort(s.construction.totals.budget)} budget
+            {s.construction.currentStage ? ` · ${s.construction.currentStage.name} ${s.construction.currentStage.completionPct}%` : ""}
+            {s.construction.projectedCompletion ? ` · finish ${formatDate(s.construction.projectedCompletion)}${s.construction.delayDays && s.construction.delayDays > 0 ? ` (${s.construction.delayDays} days late)` : ""}` : ""}
+          </p>
+          {s.construction.alerts.map((a, i) => <div key={i} className={`banner ${a.severity === "high" ? "bad" : "warn"}`}>{a.message}</div>)}
+          {s.construction.nextPayments.length > 0 && (
+            <ul className="list">
+              {s.construction.nextPayments.map((m) => <li key={m.id}><span>{m.name}<br /><span className="muted small">Due {formatDate(m.dueDate)}</span></span><span className="num">{rupees(m.amount)}</span></li>)}
+            </ul>
+          )}
+        </div>
+      )}
     </>
   );
 }

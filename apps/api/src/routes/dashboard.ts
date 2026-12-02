@@ -4,6 +4,7 @@ import { addMonths, projectCashFlow, simulatePayoff, type CashLine, type PayoffD
 import type { Ctx } from "../app.js";
 import { addDays, fromDate, toDate, todayIn } from "../lib/dates.js";
 import { monthlyEquivalent } from "./cash.js";
+import { computeOverview } from "./construction.js";
 
 export const HIGH_INTEREST_PCT = 18;
 const PROJECTION_MONTHS = 24;
@@ -115,6 +116,20 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
       debts: projDebts,
     });
 
+    // ---- Home construction (first active project) ----
+    const proj = await ctx.prisma.constructionProject.findFirst({ where: { deletedAt: null }, orderBy: { createdAt: "asc" } });
+    const construction = proj ? await (async () => {
+      const o = await computeOverview(ctx, proj);
+      return {
+        id: proj.id, name: proj.name, totals: o.rollup.totals, estimate: o.estimate,
+        currentStage: o.current ? { name: o.current.name, completionPct: o.current.completionPct } : null,
+        plannedCompletion: o.schedule.plannedCompletion, projectedCompletion: o.schedule.projectedCompletion, delayDays: o.schedule.delayDays,
+        alerts: o.alerts.filter((a) => a.severity !== "info").slice(0, 4),
+        alertCount: o.alerts.length,
+        nextPayments: o.milestones.filter((m) => m.status !== "PAID").slice(0, 3).map((m) => ({ id: m.id, name: m.name, amount: Number(m.amount), dueDate: fromDate(m.dueDate) })),
+      };
+    })() : null;
+
     // ---- Upcoming ----
     const seen = new Set<string>();
     const upcoming = occurrences.filter((o) => {
@@ -149,6 +164,7 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
         months: projection.months.map((m) => ({ month: m.month, income: m.income, commitments: m.commitments, surplus: m.surplus, oneOffs: m.oneOffs, oneOffNames: m.oneOffNames, cashEnd: m.cashEnd, flags: m.flags })),
         endMonth: addMonths(month, PROJECTION_MONTHS - 1),
       },
+      construction,
       upcoming,
       pendingPayments: pendingPayments.map((p) => ({
         id: p.id, debtId: p.debtId, debtName: p.debt.name, amount: Number(p.amount), dueDate: fromDate(p.dueDate),

@@ -76,7 +76,7 @@ export async function materialize(ctx: Ctx, reminder: Reminder) {
   if (rows.length) await ctx.prisma.reminderOccurrence.createMany({ data: rows, skipDuplicates: true });
 }
 
-async function upsertSourced(
+export async function upsertSourced(
   ctx: Ctx,
   sourceType: string,
   sourceId: string,
@@ -122,5 +122,20 @@ export async function syncPolicyReminders(ctx: Ctx, p: InsurancePolicy) {
     rrule: null,
     offsetsDays: p.reminderOffsets.length ? p.reminderOffsets : [0],
     priority: 1,
+  } : null);
+}
+
+/** Construction payment: 7 days before, the day before, and on the due date. Stops once paid. */
+export async function syncMilestoneReminder(ctx: Ctx, m: { id: string; name: string; dueDate: Date; status: string; deletedAt: Date | null }) {
+  const live = !m.deletedAt && m.status !== "PAID";
+  return upsertSourced(ctx, "milestone", m.id, live ? {
+    title: `Construction payment: ${m.name}`, category: "construction", dueAt: fromDate(m.dueDate)!, rrule: null, offsetsDays: [7, 1, 0], priority: 1,
+  } : null);
+}
+
+/** Warranty end: a month before and on the day, so the work can be inspected while the contractor is still liable. */
+export async function syncWarrantyReminder(ctx: Ctx, c: { id: string; name: string; warrantyUntil: Date | null; deletedAt: Date | null }) {
+  return upsertSourced(ctx, "warranty", c.id, !c.deletedAt && c.warrantyUntil ? {
+    title: `${c.name} warranty ends`, category: "construction", dueAt: fromDate(c.warrantyUntil)!, rrule: null, offsetsDays: [30, 0], priority: 2,
   } : null);
 }
