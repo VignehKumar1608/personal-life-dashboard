@@ -57,141 +57,143 @@ export function toProjectionDebt(
 }
 
 export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
-  app.get("/dashboard/summary", async (req) => {
-    const today = todayIn(ctx.env.TIMEZONE, ctx.now());
-    const month = today.slice(0, 7);
-    const owner = await ctx.prisma.owner.findUniqueOrThrow({ where: { id: req.ownerId! } });
-    const settings = (owner.settings ?? {}) as { openingCash?: number; minReserve?: number };
+  app.get("/dashboard/summary", async (req) => dashboardSummary(ctx, req.ownerId!));
+}
 
-    const [debts, rules, planned, policies, occurrences, pendingPayments] = await Promise.all([
-      ctx.prisma.debt.findMany({ where: { deletedAt: null, closedAt: null }, include: { disbursements: { orderBy: { month: "asc" } } } }),
-      ctx.prisma.recurringRule.findMany({ where: { active: true } }),
-      ctx.prisma.plannedCashItem.findMany({ where: { month: { gte: toDate(`${month}-01`) } } }),
-      ctx.prisma.insurancePolicy.findMany({ where: { deletedAt: null, renewalDate: { gte: toDate(today), lte: toDate(addDays(today, 90)) } }, orderBy: { renewalDate: "asc" } }),
-      ctx.prisma.reminderOccurrence.findMany({
-        where: { status: { in: ["SCHEDULED", "SENT", "SNOOZED"] }, dueDate: { gte: toDate(today), lte: toDate(addDays(today, 30)) }, reminder: { active: true } },
-        include: { reminder: true }, orderBy: { dueDate: "asc" },
-      }),
-      ctx.prisma.debtPayment.findMany({ where: { deletedAt: null, status: { in: ["PENDING", "OVERDUE"] } }, include: { debt: true }, orderBy: { dueDate: "asc" } }),
-    ]);
+export async function dashboardSummary(ctx: Ctx, ownerId: string) {
+  const today = todayIn(ctx.env.TIMEZONE, ctx.now());
+  const month = today.slice(0, 7);
+  const owner = await ctx.prisma.owner.findUniqueOrThrow({ where: { id: ownerId } });
+  const settings = (owner.settings ?? {}) as { openingCash?: number; minReserve?: number };
 
-    // ---- Debt figures ----
-    const totalDebt = debts.reduce((s, d) => s + Number(d.outstandingPrincipal), 0);
-    const monthlyDebtPayments = debts.reduce((s, d) => s + ownMonthlyPayment(d), 0);
-    const byCategory: Record<string, number> = {};
-    for (const d of debts) byCategory[d.category] = (byCategory[d.category] ?? 0) + Number(d.outstandingPrincipal);
-    const highInterest = debts
-      .filter((d) => (d.annualRatePct?.toNumber() ?? 0) >= HIGH_INTEREST_PCT)
-      .map((d) => ({ id: d.id, name: d.name, annualRatePct: d.annualRatePct!.toNumber(), outstanding: Number(d.outstandingPrincipal) }));
-    // A missing rate always matters; a missing monthly payment only for debts that are paid monthly.
-    const paidMonthly = (d: Debt) => d.repaymentKind === "emi" || d.repaymentKind === "interest_only" || d.repaymentKind === "instalment";
-    const missingData = debts
-      .filter((d) => (d.annualRatePct === null && d.repaymentKind !== "instalment") || (paidMonthly(d) && !d.emiAmount && !d.interestOnlyAmount))
-      .map((d) => ({ id: d.id, name: d.name, missing: d.annualRatePct === null ? "rate" : "payment" }));
+  const [debts, rules, planned, policies, occurrences, pendingPayments] = await Promise.all([
+    ctx.prisma.debt.findMany({ where: { deletedAt: null, closedAt: null }, include: { disbursements: { orderBy: { month: "asc" } } } }),
+    ctx.prisma.recurringRule.findMany({ where: { active: true } }),
+    ctx.prisma.plannedCashItem.findMany({ where: { month: { gte: toDate(`${month}-01`) } } }),
+    ctx.prisma.insurancePolicy.findMany({ where: { deletedAt: null, renewalDate: { gte: toDate(today), lte: toDate(addDays(today, 90)) } }, orderBy: { renewalDate: "asc" } }),
+    ctx.prisma.reminderOccurrence.findMany({
+      where: { status: { in: ["SCHEDULED", "SENT", "SNOOZED"] }, dueDate: { gte: toDate(today), lte: toDate(addDays(today, 30)) }, reminder: { active: true } },
+      include: { reminder: true }, orderBy: { dueDate: "asc" },
+    }),
+    ctx.prisma.debtPayment.findMany({ where: { deletedAt: null, status: { in: ["PENDING", "OVERDUE"] } }, include: { debt: true }, orderBy: { dueDate: "asc" } }),
+  ]);
 
-    // ---- Income and fixed costs (monthly equivalents of recurring rules active this month) ----
-    const activeNow = rules.filter((r) => fromDate(r.startDate)! <= `${month}-31` && (!r.endDate || fromDate(r.endDate)! >= `${month}-01`));
-    const sumKind = (kind: string) => activeNow.filter((r) => r.kind === kind).reduce((s, r) => s + monthlyEquivalent(Number(r.amount), r.rrule), 0);
-    const monthlyIncome = sumKind("INCOME");
-    const monthlyFixedExpenses = sumKind("EXPENSE");
-    const monthlySavings = sumKind("SAVINGS_CONTRIBUTION");
+  // ---- Debt figures ----
+  const totalDebt = debts.reduce((s, d) => s + Number(d.outstandingPrincipal), 0);
+  const monthlyDebtPayments = debts.reduce((s, d) => s + ownMonthlyPayment(d), 0);
+  const byCategory: Record<string, number> = {};
+  for (const d of debts) byCategory[d.category] = (byCategory[d.category] ?? 0) + Number(d.outstandingPrincipal);
+  const highInterest = debts
+    .filter((d) => (d.annualRatePct?.toNumber() ?? 0) >= HIGH_INTEREST_PCT)
+    .map((d) => ({ id: d.id, name: d.name, annualRatePct: d.annualRatePct!.toNumber(), outstanding: Number(d.outstandingPrincipal) }));
+  // A missing rate always matters; a missing monthly payment only for debts that are paid monthly.
+  const paidMonthly = (d: Debt) => d.repaymentKind === "emi" || d.repaymentKind === "interest_only" || d.repaymentKind === "instalment";
+  const missingData = debts
+    .filter((d) => (d.annualRatePct === null && d.repaymentKind !== "instalment") || (paidMonthly(d) && !d.emiAmount && !d.interestOnlyAmount))
+    .map((d) => ({ id: d.id, name: d.name, missing: d.annualRatePct === null ? "rate" : "payment" }));
 
-    // ---- Debt-free estimate on current payments (no extra, no rollover) ----
-    const payoffDebts: PayoffDebt[] = debts
-      .filter((d) => d.annualRatePct !== null && (d.emiAmount || d.interestOnlyAmount))
-      .map((d) => ({ id: d.id, name: d.name, balance: Number(d.outstandingPrincipal), annualRatePct: d.annualRatePct!.toNumber(), minPayment: Number(d.emiAmount ?? d.interestOnlyAmount) }));
-    const payoff = payoffDebts.length ? simulatePayoff(payoffDebts, { strategy: "avalanche", startMonth: month, rollover: false, maxMonths: 480 }) : null;
+  // ---- Income and fixed costs (monthly equivalents of recurring rules active this month) ----
+  const activeNow = rules.filter((r) => fromDate(r.startDate)! <= `${month}-31` && (!r.endDate || fromDate(r.endDate)! >= `${month}-01`));
+  const sumKind = (kind: string) => activeNow.filter((r) => r.kind === kind).reduce((s, r) => s + monthlyEquivalent(Number(r.amount), r.rrule), 0);
+  const monthlyIncome = sumKind("INCOME");
+  const monthlyFixedExpenses = sumKind("EXPENSE");
+  const monthlySavings = sumKind("SAVINGS_CONTRIBUTION");
 
-    // ---- 24-month cash projection (only confirmed one-offs count) ----
-    const line = (r: (typeof rules)[number]): CashLine => ({ name: r.name, amount: monthlyEquivalent(Number(r.amount), r.rrule), from: ym(r.startDate), to: ym(r.endDate) });
-    const confirmed = planned.filter((p) => p.confirmed);
-    const projDebts = debts
-      .map((d) => toProjectionDebt(d, month, confirmed.filter((p) => p.debtId === d.id).map((p) => ({ month: ym(p.month)!, amount: Math.abs(Number(p.amount)), fromCash: p.fromCash }))))
-      .filter((d): d is ProjectionDebt => d !== null);
-    const projection = projectCashFlow({
-      startMonth: month,
-      months: PROJECTION_MONTHS,
-      openingCash: settings.openingCash ?? 0,
-      minReserve: settings.minReserve,
-      incomes: rules.filter((r) => r.kind === "INCOME").map(line),
-      expenses: rules.filter((r) => r.kind !== "INCOME").map(line),
-      oneOffs: confirmed.filter((p) => !p.debtId).map((p) => ({ month: ym(p.month)!, name: p.name, amount: Number(p.amount) })),
-      debts: projDebts,
-    });
+  // ---- Debt-free estimate on current payments (no extra, no rollover) ----
+  const payoffDebts: PayoffDebt[] = debts
+    .filter((d) => d.annualRatePct !== null && (d.emiAmount || d.interestOnlyAmount))
+    .map((d) => ({ id: d.id, name: d.name, balance: Number(d.outstandingPrincipal), annualRatePct: d.annualRatePct!.toNumber(), minPayment: Number(d.emiAmount ?? d.interestOnlyAmount) }));
+  const payoff = payoffDebts.length ? simulatePayoff(payoffDebts, { strategy: "avalanche", startMonth: month, rollover: false, maxMonths: 480 }) : null;
 
-    // ---- Home construction (first active project) ----
-    const proj = await ctx.prisma.constructionProject.findFirst({ where: { deletedAt: null }, orderBy: { createdAt: "asc" } });
-    const construction = proj ? await (async () => {
-      const o = await computeOverview(ctx, proj);
-      return {
-        id: proj.id, name: proj.name, totals: o.rollup.totals, estimate: o.estimate,
-        currentStage: o.current ? { name: o.current.name, completionPct: o.current.completionPct } : null,
-        plannedCompletion: o.schedule.plannedCompletion, projectedCompletion: o.schedule.projectedCompletion, delayDays: o.schedule.delayDays,
-        alerts: o.alerts.filter((a) => a.severity !== "info").slice(0, 4),
-        alertCount: o.alerts.length,
-        nextPayments: o.milestones.filter((m) => m.status !== "PAID").slice(0, 3).map((m) => ({ id: m.id, name: m.name, amount: Number(m.amount), dueDate: fromDate(m.dueDate) })),
-      };
-    })() : null;
-
-    const savings = await savingsSummary(ctx);
-    const health = await healthSummary(ctx);
-    const career = await careerSummary(ctx);
-
-    // ---- Tasks ----
-    const openTasks = await ctx.prisma.task.findMany({
-      where: { deletedAt: null, status: "OPEN" }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }], take: 100,
-    });
-    const tasks = {
-      open: openTasks.length,
-      overdue: openTasks.filter((t) => t.dueDate && fromDate(t.dueDate)! < today).length,
-      next: openTasks.slice(0, 5).map((t) => ({ id: t.id, title: t.title, dueDate: fromDate(t.dueDate), priority: t.priority, overdue: !!t.dueDate && fromDate(t.dueDate)! < today })),
-    };
-
-    // ---- Upcoming ----
-    const seen = new Set<string>();
-    const upcoming = occurrences.filter((o) => {
-      const k = `${o.reminderId}:${o.dueDate.toISOString()}`;
-      if (seen.has(k)) return false;
-      seen.add(k);
-      return true;
-    }).map((o) => ({ occurrenceId: o.id, title: o.reminder.title, category: o.reminder.category, dueDate: fromDate(o.dueDate), priority: o.reminder.priority }));
-
-    return {
-      asOf: today,
-      finance: {
-        totalDebt,
-        byCategory,
-        monthlyDebtPayments,
-        monthlyIncome,
-        monthlyFixedExpenses,
-        monthlySavings,
-        estimatedMonthlySurplus: monthlyIncome - monthlyFixedExpenses - monthlySavings - monthlyDebtPayments,
-        highInterest,
-        missingData,
-        debtFreeMonth: payoff?.debtFreeMonth ?? null,
-        debtFreeNote: !payoff ? "Add rates and payments to estimate a debt-free date."
-          : payoff.debtFreeMonth ? (missingData.length ? "Excludes debts with missing rate or payment." : null)
-          : "Current payments do not clear every debt (interest-only or bullet loans need a plan).",
-      },
-      projection: {
-        firstDeficitMonth: projection.firstDeficitMonth,
-        firstNegativeCashMonth: projection.firstNegativeCashMonth,
-        lowestCash: projection.lowestCash,
-        unconfirmedItemsExcluded: planned.filter((p) => !p.confirmed).length,
-        months: projection.months.map((m) => ({ month: m.month, income: m.income, commitments: m.commitments, surplus: m.surplus, oneOffs: m.oneOffs, oneOffNames: m.oneOffNames, cashEnd: m.cashEnd, flags: m.flags })),
-        endMonth: addMonths(month, PROJECTION_MONTHS - 1),
-      },
-      construction,
-      tasks,
-      health,
-      career,
-      savings: { totalValue: savings.totalValue, gain: savings.gain, staleCount: savings.staleCount, goals: savings.goals.slice(0, 4) },
-      upcoming,
-      pendingPayments: pendingPayments.map((p) => ({
-        id: p.id, debtId: p.debtId, debtName: p.debt.name, amount: Number(p.amount), dueDate: fromDate(p.dueDate),
-        status: p.status === "PENDING" && p.dueDate && fromDate(p.dueDate)! < today ? "OVERDUE" : p.status,
-      })),
-      renewals: policies.map((p) => ({ id: p.id, name: p.name, category: p.category, renewalDate: fromDate(p.renewalDate), premiumAmount: p.premiumAmount ? Number(p.premiumAmount) : null })),
-    };
+  // ---- 24-month cash projection (only confirmed one-offs count) ----
+  const line = (r: (typeof rules)[number]): CashLine => ({ name: r.name, amount: monthlyEquivalent(Number(r.amount), r.rrule), from: ym(r.startDate), to: ym(r.endDate) });
+  const confirmed = planned.filter((p) => p.confirmed);
+  const projDebts = debts
+    .map((d) => toProjectionDebt(d, month, confirmed.filter((p) => p.debtId === d.id).map((p) => ({ month: ym(p.month)!, amount: Math.abs(Number(p.amount)), fromCash: p.fromCash }))))
+    .filter((d): d is ProjectionDebt => d !== null);
+  const projection = projectCashFlow({
+    startMonth: month,
+    months: PROJECTION_MONTHS,
+    openingCash: settings.openingCash ?? 0,
+    minReserve: settings.minReserve,
+    incomes: rules.filter((r) => r.kind === "INCOME").map(line),
+    expenses: rules.filter((r) => r.kind !== "INCOME").map(line),
+    oneOffs: confirmed.filter((p) => !p.debtId).map((p) => ({ month: ym(p.month)!, name: p.name, amount: Number(p.amount) })),
+    debts: projDebts,
   });
+
+  // ---- Home construction (first active project) ----
+  const proj = await ctx.prisma.constructionProject.findFirst({ where: { deletedAt: null }, orderBy: { createdAt: "asc" } });
+  const construction = proj ? await (async () => {
+    const o = await computeOverview(ctx, proj);
+    return {
+      id: proj.id, name: proj.name, totals: o.rollup.totals, estimate: o.estimate,
+      currentStage: o.current ? { name: o.current.name, completionPct: o.current.completionPct } : null,
+      plannedCompletion: o.schedule.plannedCompletion, projectedCompletion: o.schedule.projectedCompletion, delayDays: o.schedule.delayDays,
+      alerts: o.alerts.filter((a) => a.severity !== "info").slice(0, 4),
+      alertCount: o.alerts.length,
+      nextPayments: o.milestones.filter((m) => m.status !== "PAID").slice(0, 3).map((m) => ({ id: m.id, name: m.name, amount: Number(m.amount), dueDate: fromDate(m.dueDate) })),
+    };
+  })() : null;
+
+  const savings = await savingsSummary(ctx);
+  const health = await healthSummary(ctx);
+  const career = await careerSummary(ctx);
+
+  // ---- Tasks ----
+  const openTasks = await ctx.prisma.task.findMany({
+    where: { deletedAt: null, status: "OPEN" }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }], take: 100,
+  });
+  const tasks = {
+    open: openTasks.length,
+    overdue: openTasks.filter((t) => t.dueDate && fromDate(t.dueDate)! < today).length,
+    next: openTasks.slice(0, 5).map((t) => ({ id: t.id, title: t.title, dueDate: fromDate(t.dueDate), priority: t.priority, overdue: !!t.dueDate && fromDate(t.dueDate)! < today })),
+  };
+
+  // ---- Upcoming ----
+  const seen = new Set<string>();
+  const upcoming = occurrences.filter((o) => {
+    const k = `${o.reminderId}:${o.dueDate.toISOString()}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  }).map((o) => ({ occurrenceId: o.id, title: o.reminder.title, category: o.reminder.category, dueDate: fromDate(o.dueDate), priority: o.reminder.priority }));
+
+  return {
+    asOf: today,
+    finance: {
+      totalDebt,
+      byCategory,
+      monthlyDebtPayments,
+      monthlyIncome,
+      monthlyFixedExpenses,
+      monthlySavings,
+      estimatedMonthlySurplus: monthlyIncome - monthlyFixedExpenses - monthlySavings - monthlyDebtPayments,
+      highInterest,
+      missingData,
+      debtFreeMonth: payoff?.debtFreeMonth ?? null,
+      debtFreeNote: !payoff ? "Add rates and payments to estimate a debt-free date."
+        : payoff.debtFreeMonth ? (missingData.length ? "Excludes debts with missing rate or payment." : null)
+        : "Current payments do not clear every debt (interest-only or bullet loans need a plan).",
+    },
+    projection: {
+      firstDeficitMonth: projection.firstDeficitMonth,
+      firstNegativeCashMonth: projection.firstNegativeCashMonth,
+      lowestCash: projection.lowestCash,
+      unconfirmedItemsExcluded: planned.filter((p) => !p.confirmed).length,
+      months: projection.months.map((m) => ({ month: m.month, income: m.income, commitments: m.commitments, surplus: m.surplus, oneOffs: m.oneOffs, oneOffNames: m.oneOffNames, cashEnd: m.cashEnd, flags: m.flags })),
+      endMonth: addMonths(month, PROJECTION_MONTHS - 1),
+    },
+    construction,
+    tasks,
+    health,
+    career,
+    savings: { totalValue: savings.totalValue, gain: savings.gain, staleCount: savings.staleCount, goals: savings.goals.slice(0, 4) },
+    upcoming,
+    pendingPayments: pendingPayments.map((p) => ({
+      id: p.id, debtId: p.debtId, debtName: p.debt.name, amount: Number(p.amount), dueDate: fromDate(p.dueDate),
+      status: p.status === "PENDING" && p.dueDate && fromDate(p.dueDate)! < today ? "OVERDUE" : p.status,
+    })),
+    renewals: policies.map((p) => ({ id: p.id, name: p.name, category: p.category, renewalDate: fromDate(p.renewalDate), premiumAmount: p.premiumAmount ? Number(p.premiumAmount) : null })),
+  };
 }
