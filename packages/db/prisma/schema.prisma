@@ -126,6 +126,16 @@ model Debt {
   emiAmount            BigInt?
   emiDueDay            Int? // 1..31
   interestOnlyAmount   BigInt?
+  /// How it is repaid; drives the finance-engine projection (emi | instalment | interest_only | bullet | staged).
+  repaymentKind        String         @default("emi")
+  /// Share of each payment that someone else pays (e.g. parents). Not counted as the owner's cash.
+  othersPayMonthly     BigInt?
+  /// Bullet loans: interest accrued but not yet paid, and the dates it falls due.
+  accruedInterest      BigInt?
+  interestDueDates     DateTime[]     @db.Date
+  /// Staged loans: sanctioned amount and the month full EMI begins.
+  sanctionedAmount     BigInt?
+  emiStartDate         DateTime?      @db.Date
   prepaymentChargePct  Decimal?       @db.Decimal(5, 2)
   prepaymentTerms      String?
   noPrepaymentUntil    DateTime?      @db.Date
@@ -138,6 +148,7 @@ model Debt {
   deletedAt            DateTime?
   payments             DebtPayment[]
   rateHistory          DebtRateChange[]
+  disbursements        DebtDisbursement[]
   documents            DocumentLink[]
 }
 
@@ -147,6 +158,31 @@ model DebtRateChange {
   debt          Debt     @relation(fields: [debtId], references: [id])
   effectiveFrom DateTime @db.Date
   annualRatePct Decimal  @db.Decimal(6, 3)
+}
+
+/// Construction loan releases. Planned rows are estimates until `confirmed`.
+model DebtDisbursement {
+  id            String   @id @default(uuid())
+  debtId        String
+  debt          Debt     @relation(fields: [debtId], references: [id])
+  month         DateTime @db.Date
+  cumulativePct Decimal  @db.Decimal(5, 2)
+  amount        BigInt?
+  confirmed     Boolean  @default(false)
+
+  @@unique([debtId, month])
+}
+
+/// One-off future cash items for the projection (premium due, PF credit, bonus once confirmed).
+model PlannedCashItem {
+  id        String   @id @default(uuid())
+  month     DateTime @db.Date
+  name      String
+  amount    BigInt // positive in, negative out
+  confirmed Boolean  @default(false)
+  debtId    String? // set when it settles a debt
+  fromCash  Boolean  @default(true)
+  createdAt DateTime @default(now())
 }
 
 model DebtPayment {
