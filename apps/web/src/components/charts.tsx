@@ -17,7 +17,7 @@ export function Sparkline({ values, height = 56 }: { values: number[]; height?: 
   );
 }
 
-export const PALETTE = ["#ff7a59", "#f0498b", "#7c5cff", "#2fb7c9", "#f5b942", "#4cc38a", "#8892a6"];
+export const PALETTE = ["#1b6a45", "#2f8f63", "#7cc7a0", "#f5b942", "#ff8a5c", "#8892a6", "#4aa3c9"];
 
 export interface Slice { label: string; value: number }
 
@@ -57,21 +57,41 @@ export function Donut({ slices, centre, caption }: { slices: Slice[]; centre: st
   );
 }
 
-/** Rounded bars, the tallest highlighted with a pink fill like the reference. Negative values go red. */
+/** Pill bars: solid green for a surplus (darkest = best month), hatched for a shortfall. */
 export function BarsMini({ items }: { items: { label: string; value: number }[] }) {
   if (!items.length) return null;
   const max = Math.max(1, ...items.map((i) => Math.abs(i.value)));
   const top = items.reduce((a, b) => (b.value > a.value ? b : a));
   return (
-    <div className="bars" role="img" aria-label="Monthly surplus by month">
+    <div className="bars pill-bars" role="img" aria-label="Monthly surplus by month; hatched bars are shortfalls">
       {items.map((i) => (
         <div key={i.label} className="bar-col" title={`${i.label}: ${rupeesShort(i.value)}`}>
           <div className="bar-track">
-            <div className={`bar ${i.value < 0 ? "neg" : i === top ? "peak" : ""}`} style={{ height: `${Math.max(6, (Math.abs(i.value) / max) * 100)}%` }} />
+            <div className={`bar ${i.value < 0 ? "neg" : i === top ? "peak" : ""}`} style={{ height: `${Math.max(10, (Math.abs(i.value) / max) * 100)}%` }} />
           </div>
           <span>{i.label}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** Half-circle gauge: filled arc for the share done, hatched arc for what is left. */
+export function HalfGauge({ pct, caption }: { pct: number; caption: string }) {
+  const p = Math.max(0, Math.min(100, pct));
+  const R = 90, cx = 110, cy = 105, C = Math.PI * R;
+  const arc = `M ${cx - R} ${cy} A ${R} ${R} 0 0 1 ${cx + R} ${cy}`;
+  return (
+    <div className="gauge">
+      <svg viewBox="0 0 220 125" role="img" aria-label={`${Math.round(p)}% ${caption}`}>
+        <defs>
+          <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--muted)" strokeOpacity=".5" strokeWidth="2" /></pattern>
+        </defs>
+        <path d={arc} fill="none" stroke="url(#hatch)" strokeWidth="26" />
+        <path d={arc} fill="none" stroke="var(--accent)" strokeWidth="26" strokeLinecap="round" strokeDasharray={`${(p / 100) * C} ${C}`} />
+        <text x={cx} y={cy - 12} textAnchor="middle" className="gauge-num">{Math.round(p)}%</text>
+        <text x={cx} y={cy + 6} textAnchor="middle" className="gauge-cap">{caption}</text>
+      </svg>
     </div>
   );
 }
