@@ -12,6 +12,7 @@ import { cashRoutes } from "./routes/cash.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
 import { exportRoutes } from "./routes/export.js";
 import { deviceRoutes } from "./routes/devices.js";
+import { taskRoutes } from "./routes/tasks.js";
 import { documentRoutes } from "./routes/documents.js";
 import { FileStore } from "./lib/files.js";
 import { advisorRoutes } from "./routes/advisor.js";
@@ -88,6 +89,7 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   await constructionRoutes(app, ctx);
   await advisorRoutes(app, ctx, { client: opts.llm });
   await documentRoutes(app, ctx, { client: opts.llm });
+  await taskRoutes(app, ctx);
   return { app, ctx, notifier };
 }
 

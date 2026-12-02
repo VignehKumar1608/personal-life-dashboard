@@ -672,3 +672,32 @@ model AdvisorRecommendation {
 
   @@index([createdAt])
 }
+
+// ---------- Tasks ----------
+
+enum TaskStatus {
+  OPEN
+  DONE
+}
+
+model Task {
+  id          String     @id @default(uuid())
+  title       String
+  notes       String?
+  dueDate     DateTime?  @db.Date
+  priority    Int        @default(2) // 1 high .. 3 low
+  status      TaskStatus @default(OPEN)
+  /// Same names as reminder categories, so tasks and reminders group alike.
+  category    String     @default("custom")
+  /// Optional link to another record, e.g. debt, policy, construction_project, document.
+  relatedType String?
+  relatedId   String?
+  /// Create a reminder for the due date (needs a due date).
+  remind      Boolean    @default(false)
+  completedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  deletedAt   DateTime?
+
+  @@index([status, dueDate])
+}

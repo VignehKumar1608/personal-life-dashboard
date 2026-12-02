@@ -75,6 +75,10 @@ Upload PDFs, images, Word, Excel, text and CSV files (up to 25 MB) with a type, 
 
 "Read with AI" (needs `ANTHROPIC_API_KEY`) summarises a PDF, image or text file and suggests dates, amounts and rates with the exact quote. These are drafts you accept or reject one by one. Accepting a date fills only that document's own dates; amounts and rates are never written into loans or policies. Health and identity documents are sent only if you allow it for that request. Search covers titles, descriptions, tags and file names, not file contents.
 
+## Tasks and calendar
+
+Tasks have an optional due date, priority, type and notes; "remind me" creates a reminder through the shared reminder system and follows edits, completion and deletion. The calendar shows one month of everything dated: loan and card payments, insurance renewals, construction milestones, document expiries and tasks. A task with its own reminder appears once. Items can be marked done from the calendar. The dashboard lists open and overdue tasks.
+
 ## Roadmap
 
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.
