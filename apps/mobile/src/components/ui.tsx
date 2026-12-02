@@ -6,8 +6,8 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 export function useTheme() {
   const dark = useColorScheme() === "dark";
   return dark
-    ? { bg: "#0b0d11", card: "#14181e", text: "#e8eaee", muted: "#9aa1ad", line: "#262d37", accent: "#6c9cff", onAccent: "#0b1020", bad: "#ff8a80", badSoft: "#3a1f1d", warn: "#ffcc80", warnSoft: "#3a2d17", good: "#7bd88f" }
-    : { bg: "#e9e8e5", card: "#f7f6f3", text: "#16181d", muted: "#5d6573", line: "#dedcd6", accent: "#2557d6", onAccent: "#ffffff", bad: "#b3261e", badSoft: "#fde7e5", warn: "#8a5300", warnSoft: "#fbefd9", good: "#1b7a3d" };
+    ? { bg: "#070a09", card: "#121815", text: "#e8eaee", muted: "#9aa1ad", line: "#262d37", accent: "#4fc08a", onAccent: "#06140d", bad: "#ff8a80", badSoft: "#3a1f1d", warn: "#ffcc80", warnSoft: "#3a2d17", good: "#7bd88f" }
+    : { bg: "#e3e8e5", card: "#ffffff", text: "#16181d", muted: "#5d6573", line: "#dedcd6", accent: "#1b6a45", onAccent: "#ffffff", bad: "#b3261e", badSoft: "#fde7e5", warn: "#8a5300", warnSoft: "#fbefd9", good: "#1b7a3d" };
 }
 
 export function Screen({ children, onRefresh, refreshing }: { children: React.ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
@@ -109,8 +109,8 @@ const s = StyleSheet.create({
 
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 export type Tone = "hot" | "cool" | "teal" | "gold" | "bad";
-const GRAD: Record<Tone, [string, string]> = { hot: ["#ff8a5c", "#f0498b"], cool: ["#7c5cff", "#3aa0ff"], teal: ["#1fb5a6", "#4cc38a"], gold: ["#f5b942", "#ff8a5c"], bad: ["#e5484d", "#ff8a5c"] };
-const SOFT: Record<Tone, [string, string]> = { hot: ["#ffe4dc", "#e2552f"], cool: ["#e6e0ff", "#5b3fe0"], teal: ["#d9f3ee", "#12907f"], gold: ["#fdecc8", "#b3740a"], bad: ["#fde7e5", "#b3261e"] };
+const GRAD: Record<Tone, [string, string]> = { hot: ["#1b6a45", "#0f4a2e"], cool: ["#2f8f63", "#1b6a45"], teal: ["#3da174", "#2f8f63"], gold: ["#c98a1a", "#a8690d"], bad: ["#c8352c", "#e5646a"] };
+const SOFT: Record<Tone, [string, string]> = { hot: ["#ffe4dc", "#e2552f"], cool: ["#e2f1e9", "#1b6a45"], teal: ["#d9f1e8", "#12875f"], gold: ["#fdecc8", "#b3740a"], bad: ["#fde7e5", "#b3261e"] };
 
 /** Coloured gradient stat card with an icon, like a headline tile. */
 export function Hero({ tone, icon, label, value, sub }: { tone: Tone; icon: IconName; label: string; value: string; sub?: string }) {
@@ -138,7 +138,7 @@ export function CardTitle({ icon, tone, children }: { icon: IconName; tone?: Ton
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}><IconChip name={icon} tone={tone} /><H>{children}</H></View>;
 }
 
-export const PALETTE = ["#ff7a59", "#f0498b", "#7c5cff", "#2fb7c9", "#f5b942", "#4cc38a", "#8892a6"];
+export const PALETTE = ["#1b6a45", "#2f8f63", "#7cc7a0", "#f5b942", "#ff8a5c", "#8892a6", "#4aa3c9"];
 
 export function Donut({ slices, centre, caption }: { slices: { label: string; value: number }[]; centre: string; caption: string }) {
   const t = useTheme();
@@ -184,7 +184,7 @@ export function BarsMini({ items }: { items: { label: string; value: number }[] 
     <View style={{ flexDirection: "row", alignItems: "flex-end", height: 140, gap: 4 }} accessibilityLabel="Monthly surplus by month">
       {items.map((i) => (
         <View key={i.label} style={{ flex: 1, height: "100%", alignItems: "center", justifyContent: "flex-end", gap: 6 }}>
-          <View style={{ width: "70%", maxWidth: 18, height: `${Math.max(6, (Math.abs(i.value) / max) * 80)}%`, borderRadius: 999, backgroundColor: i.value < 0 ? t.bad : i === top ? "#f0498b" : t.line }} />
+          <View style={{ width: "70%", maxWidth: 18, height: `${Math.max(6, (Math.abs(i.value) / max) * 80)}%`, borderRadius: 999, backgroundColor: i.value < 0 ? t.line : i === top ? t.accent : "#7cc7a0" }} />
           <Text style={{ color: t.muted, fontSize: 9 }}>{i.label}</Text>
         </View>
       ))}
