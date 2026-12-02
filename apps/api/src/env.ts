@@ -37,3 +37,12 @@ export type Env = z.infer<typeof schema>;
 /** The model name to send: LLM_MODEL if set, else ADVISOR_MODEL. */
 export const modelName = (env: Pick<Env, "LLM_MODEL" | "ADVISOR_MODEL">) => env.LLM_MODEL ?? env.ADVISOR_MODEL;
 export const loadEnv = (src: NodeJS.ProcessEnv = process.env): Env => schema.parse(src);
+
+/** Reads apps/api/.env into the environment for local runs. Values already set in the real environment win. */
+export function loadDotEnv(file = ".env") {
+  try {
+    process.loadEnvFile(file);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+  }
+}
