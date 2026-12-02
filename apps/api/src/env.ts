@@ -11,6 +11,9 @@ const schema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().default("mailto:owner@localhost"),
+  /** Enables the AI debt advisor. Without it only the deterministic comparison works. */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ADVISOR_MODEL: z.string().default("claude-sonnet-5-5"),
   /** Seconds between scheduler runs. 0 disables the scheduler (tests). */
   SCHEDULER_INTERVAL_SECONDS: z.coerce.number().default(60),
 });

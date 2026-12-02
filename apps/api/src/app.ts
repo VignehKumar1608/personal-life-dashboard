@@ -12,6 +12,8 @@ import { cashRoutes } from "./routes/cash.js";
 import { dashboardRoutes } from "./routes/dashboard.js";
 import { exportRoutes } from "./routes/export.js";
 import { deviceRoutes } from "./routes/devices.js";
+import { advisorRoutes } from "./routes/advisor.js";
+import type { LlmClient } from "./advisor/advisor.js";
 import { constructionRoutes } from "./routes/construction.js";
 import { WebPushNotifier, type Notifier } from "./notify.js";
 
@@ -37,7 +39,7 @@ export class HttpError extends Error {
 
 const PUBLIC = new Set(["/health", "/auth/login"]);
 
-export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: () => Date; notifier?: Notifier }): Promise<{ app: FastifyInstance; ctx: Ctx; notifier: Notifier }> {
+export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: () => Date; notifier?: Notifier; llm?: LlmClient }): Promise<{ app: FastifyInstance; ctx: Ctx; notifier: Notifier }> {
   const ctx: Ctx = {
     env: opts.env,
     prisma: opts.prisma ?? new PrismaClient({ datasourceUrl: opts.env.DATABASE_URL }),
@@ -78,6 +80,7 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   await exportRoutes(app, ctx);
   await deviceRoutes(app, ctx, notifier);
   await constructionRoutes(app, ctx);
+  await advisorRoutes(app, ctx, { client: opts.llm });
   return { app, ctx, notifier };
 }
 
