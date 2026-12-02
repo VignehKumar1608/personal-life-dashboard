@@ -1,0 +1,80 @@
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
+import cookie from "@fastify/cookie";
+import { PrismaClient } from "@prisma/client";
+import { ZodError } from "zod";
+import type { Env } from "./env.js";
+import { FieldCipher } from "./lib/crypto.js";
+import { authRoutes, SESSION_COOKIE, sessionOwner } from "./routes/auth.js";
+import { debtRoutes } from "./routes/debts.js";
+import { policyRoutes } from "./routes/policies.js";
+import { reminderRoutes } from "./routes/reminders.js";
+import { cashRoutes } from "./routes/cash.js";
+import { dashboardRoutes } from "./routes/dashboard.js";
+import { exportRoutes } from "./routes/export.js";
+
+export interface Ctx {
+  prisma: PrismaClient;
+  env: Env;
+  cipher: FieldCipher;
+  /** Injectable clock for tests. */
+  now: () => Date;
+}
+
+declare module "fastify" {
+  interface FastifyRequest {
+    ownerId?: string;
+  }
+}
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string, public details?: unknown) {
+    super(message);
+  }
+}
+
+const PUBLIC = new Set(["/health", "/auth/login"]);
+
+export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: () => Date }): Promise<{ app: FastifyInstance; ctx: Ctx }> {
+  const ctx: Ctx = {
+    env: opts.env,
+    prisma: opts.prisma ?? new PrismaClient({ datasourceUrl: opts.env.DATABASE_URL }),
+    cipher: new FieldCipher(opts.env.DATA_ENCRYPTION_KEY),
+    now: opts.now ?? (() => new Date()),
+  };
+  const app = Fastify({ logger: false, bodyLimit: 1_000_000 });
+  await app.register(cookie);
+
+  // Same-origin web app only: reject cross-site requests that carry the cookie.
+  app.addHook("onRequest", async (req: FastifyRequest, reply: FastifyReply) => {
+    const origin = req.headers.origin;
+    if (origin && origin !== ctx.env.WEB_ORIGIN) return reply.code(403).send({ error: "Origin not allowed" });
+    const path = req.url.split("?")[0]!;
+    if (PUBLIC.has(path)) return;
+    const ownerId = await sessionOwner(ctx, req.cookies[SESSION_COOKIE]);
+    if (!ownerId) return reply.code(401).send({ error: "Not signed in" });
+    req.ownerId = ownerId;
+  });
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof ZodError) return reply.code(400).send({ error: "Invalid input", issues: err.issues });
+    if (err instanceof HttpError) return reply.code(err.status).send({ error: err.message, details: err.details });
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status && status < 500) return reply.code(status).send({ error: err.message });
+    console.error(err);
+    return reply.code(500).send({ error: "Internal error" });
+  });
+
+  app.get("/health", async () => ({ ok: true }));
+  await authRoutes(app, ctx);
+  await debtRoutes(app, ctx);
+  await policyRoutes(app, ctx);
+  await reminderRoutes(app, ctx);
+  await cashRoutes(app, ctx);
+  await dashboardRoutes(app, ctx);
+  await exportRoutes(app, ctx);
+  return { app, ctx };
+}
+
+export async function audit(ctx: Ctx, action: string, entity: string, entityId?: string, details: object = {}) {
+  await ctx.prisma.auditLog.create({ data: { actor: "owner", action, entity, entityId, details } });
+}

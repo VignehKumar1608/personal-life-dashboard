@@ -30,6 +30,19 @@ model Owner {
   updatedAt     DateTime  @updatedAt
   passkeys      Passkey[]
   devices       Device[]
+  sessions      Session[]
+}
+
+/// Login sessions. The cookie holds a random token; only its SHA-256 hash is stored.
+model Session {
+  id         String    @id @default(uuid())
+  ownerId    String
+  owner      Owner     @relation(fields: [ownerId], references: [id])
+  tokenHash  String    @unique
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userAgent  String?
 }
 
 model Passkey {
@@ -383,8 +396,13 @@ model Reminder {
   sourceType  String?
   sourceId    String?
   rrule       String? // null = one-time
-  dueAt       DateTime
+  /// First (or only) due date; recurrences are counted from it.
+  dueAt       DateTime @db.Date
+  /// Notify this many days before each due date (0 = on the day, negative = after it).
+  offsetsDays Int[]    @default([0])
+  fireTime    String   @default("09:00")
   timezone    String   @default("Asia/Kolkata")
+  notes       String?
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -398,6 +416,8 @@ model ReminderOccurrence {
   id          String         @id @default(uuid())
   reminderId  String
   reminder    Reminder       @relation(fields: [reminderId], references: [id])
+  /// The due date this notification is about.
+  dueDate     DateTime       @db.Date
   fireAt      DateTime
   status      ReminderStatus @default(SCHEDULED)
   sentAt      DateTime?

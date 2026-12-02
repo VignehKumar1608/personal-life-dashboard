@@ -4,10 +4,16 @@
   "private": true,
   "scripts": {
     "validate": "prisma validate",
+    "migrate": "prisma migrate dev",
+    "deploy": "prisma migrate deploy",
+    "generate": "prisma generate",
     "test": "prisma validate",
     "typecheck": "echo ok"
   },
   "devDependencies": {
     "prisma": "5.22.0"
+  },
+  "dependencies": {
+    "@prisma/client": "5.22.0"
   }
 }
