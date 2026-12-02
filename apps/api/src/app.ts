@@ -17,7 +17,7 @@ import { FileStore } from "./lib/files.js";
 import { advisorRoutes } from "./routes/advisor.js";
 import type { LlmClient } from "./advisor/advisor.js";
 import { constructionRoutes } from "./routes/construction.js";
-import { WebPushNotifier, type Notifier } from "./notify.js";
+import { CompositeNotifier, FcmNotifier, WebPushNotifier, type Notifier } from "./notify.js";
 
 export interface Ctx {
   prisma: PrismaClient;
@@ -51,7 +51,7 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
     files: undefined as unknown as FileStore,
   };
   ctx.files = new FileStore(opts.env.DOCUMENT_STORAGE_DIR, (b) => ctx.cipher.encryptBytes(b), (b) => ctx.cipher.decryptBytes(b));
-  const notifier = opts.notifier ?? new WebPushNotifier(opts.env);
+  const notifier = opts.notifier ?? new CompositeNotifier({ web: new WebPushNotifier(opts.env), android: opts.env.FCM_SERVICE_ACCOUNT_FILE ? FcmNotifier.fromFile(opts.env.FCM_SERVICE_ACCOUNT_FILE) : undefined });
   const app = Fastify({ logger: false, bodyLimit: 1_000_000 });
   await app.register(cookie);
 
@@ -61,7 +61,8 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
     if (origin && origin !== ctx.env.WEB_ORIGIN) return reply.code(403).send({ error: "Origin not allowed" });
     const path = req.url.split("?")[0]!;
     if (PUBLIC.has(path)) return;
-    const ownerId = await sessionOwner(ctx, req.cookies[SESSION_COOKIE]);
+    const bearer = /^Bearer (\S+)$/.exec(req.headers.authorization ?? "")?.[1];
+    const ownerId = await sessionOwner(ctx, bearer ?? req.cookies[SESSION_COOKIE]);
     if (!ownerId) return reply.code(401).send({ error: "Not signed in" });
     req.ownerId = ownerId;
   });

@@ -15,7 +15,7 @@ export async function sessionOwner(ctx: Ctx, token: string | undefined): Promise
   return s.ownerId;
 }
 
-const Login = z.object({ email: z.string().email(), password: z.string().min(1), totp: z.string().regex(/^\d{6}$/).optional() });
+const Login = z.object({ email: z.string().email(), password: z.string().min(1), totp: z.string().regex(/^\d{6}$/).optional(), client: z.enum(["web", "mobile"]).default("web") });
 
 export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
   // Single owner, single process: an in-memory lockout per app instance is enough.
@@ -46,6 +46,8 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
       data: { ownerId: owner.id, tokenHash: sha256(token), expiresAt, userAgent: req.headers["user-agent"]?.slice(0, 200) },
     });
     await audit(ctx, "login", "session");
+    // The Android app keeps the token in secure storage and sends it as a bearer header.
+    if (body.client === "mobile") return { ok: true, token, expiresAt: expiresAt.toISOString() };
     reply.setCookie(SESSION_COOKIE, token, {
       httpOnly: true, sameSite: "strict", secure: ctx.env.COOKIE_SECURE, path: "/", expires: expiresAt,
     });
@@ -53,7 +55,7 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
   });
 
   app.post("/auth/logout", async (req, reply) => {
-    const token = req.cookies[SESSION_COOKIE];
+    const token = /^Bearer (\S+)$/.exec(req.headers.authorization ?? "")?.[1] ?? req.cookies[SESSION_COOKIE];
     if (token) await ctx.prisma.session.updateMany({ where: { tokenHash: sha256(token) }, data: { revokedAt: ctx.now() } });
     reply.clearCookie(SESSION_COOKIE, { path: "/" });
     return { ok: true };

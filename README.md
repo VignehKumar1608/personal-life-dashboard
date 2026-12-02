@@ -51,6 +51,24 @@ Then open Reminders in the web app and press "Turn on". Without keys, reminders 
 
 Personal figures never go in this repo. Tests use made-up sample data; files named `*.private.test.ts` are git-ignored for checks against real numbers.
 
+## Android app (`apps/mobile`)
+
+Expo (React Native) app: sign in, overview, debts, reminders with Done / Tomorrow / Skip, and push notifications. It talks to the same API with a bearer token kept in the phone's secure storage (`POST /auth/login` with `"client": "mobile"`), and only to an `https://` server address.
+
+It is outside the pnpm workspace (Metro needs a flat install) and has its own CI job:
+
+```bash
+cd apps/mobile && npm ci && npm run typecheck && npm test && npm run bundle
+```
+
+**Turning on push (one-time, needs your Firebase account)**
+1. In the Firebase console create a project and add an Android app with package name `app.lifedashboard.private`. Download `google-services.json` into `apps/mobile/` (git-ignored).
+2. Project settings, Service accounts, generate a private key. Save it on the server, outside the repo, and set `FCM_SERVICE_ACCOUNT_FILE` to its path in the API's environment.
+3. Build the app: `cd apps/mobile && npx expo prebuild --platform android && cd android && ./gradlew assembleRelease` (or EAS Build), and install the APK.
+4. Open the app, sign in, Settings, Turn on notifications, then Send a test.
+
+Notifications go from your server straight to Firebase; Expo's push service is not used. Not yet tried on a real phone.
+
 ## Document vault
 
 Upload PDFs, images, Word, Excel, text and CSV files (up to 25 MB) with a type, tags, related person, expiry date and important dates. Files are checked by content, encrypted with `DATA_ENCRYPTION_KEY` and stored under `DOCUMENT_STORAGE_DIR` (default `./data/documents`, git-ignored). **Back that folder up together with the key; without either, the files cannot be opened.** Each document keeps its version history, can be linked to a loan, policy or construction project, and an expiry date or important date creates a reminder.
