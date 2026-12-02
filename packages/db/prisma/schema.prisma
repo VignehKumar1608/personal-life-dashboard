@@ -774,3 +774,49 @@ model InvestmentValue {
 
   @@unique([investmentId, asOf])
 }
+
+// ---------- Health ----------
+// Everything here is private. Values and notes are encrypted at rest and never sent to the AI.
+
+/// One reading, e.g. weight or blood pressure. bodyEnc = JSON { values: number[], note?: string }.
+model HealthMetric {
+  id         String    @id @default(uuid())
+  kind       String // weight | blood_pressure | blood_sugar | heart_rate | other
+  unit       String
+  measuredOn DateTime  @db.Date
+  bodyEnc    Bytes
+  createdAt  DateTime  @default(now())
+  deletedAt  DateTime?
+
+  @@index([kind, measuredOn])
+}
+
+model HealthAppointment {
+  id        String    @id @default(uuid())
+  title     String
+  doctor    String?
+  date      DateTime  @db.Date
+  time      String? // HH:MM
+  status    String    @default("SCHEDULED") // SCHEDULED | DONE | CANCELLED
+  notesEnc  Bytes?
+  remind    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([status, date])
+}
+
+model Medication {
+  id           String    @id @default(uuid())
+  name         String
+  dosageEnc    Bytes? // dose and schedule, free text
+  startDate    DateTime? @db.Date
+  endDate      DateTime? @db.Date
+  /// When the supply runs out; a reminder is created for this day.
+  refillDate   DateTime? @db.Date
+  notesEnc     Bytes?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+}
