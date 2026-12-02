@@ -1,29 +1,29 @@
-import Anthropic from "@anthropic-ai/sdk";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { audit, HttpError, type Ctx } from "../app.js";
-import type { LlmClient } from "../advisor/advisor.js";
+import { AI_NOT_SET_UP, isLlmServiceError, makeLlm, type LlmClient } from "../advisor/advisor.js";
+import { modelName } from "../env.js";
 import { askAssistant, AssistantUnavailable } from "../assistant/assistant.js";
 import { toJson } from "../lib/serialize.js";
 
 const Question = z.object({ question: z.string().trim().min(3).max(1000) });
 
 export async function assistantRoutes(app: FastifyInstance, ctx: Ctx, opts: { client?: LlmClient } = {}) {
-  const client: LlmClient | null = opts.client ?? (ctx.env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: ctx.env.ANTHROPIC_API_KEY }) : null);
+  const client: LlmClient | null = opts.client ?? makeLlm(ctx.env);
 
-  app.get("/assistant/status", async () => ({ aiEnabled: client !== null, model: ctx.env.ADVISOR_MODEL }));
+  app.get("/assistant/status", async () => ({ aiEnabled: client !== null, model: modelName(ctx.env) }));
 
   app.post("/assistant/ask", async (req, reply) => {
-    if (!client) throw new HttpError(503, "The assistant is not set up. Add ANTHROPIC_API_KEY to the server settings.");
+    if (!client) throw new HttpError(503, `The assistant is not set up. ${AI_NOT_SET_UP}`);
     const { question } = Question.parse(req.body);
     try {
-      const { answer, caveats, trace } = await askAssistant({ ctx, client, model: ctx.env.ADVISOR_MODEL, question });
+      const { answer, caveats, trace } = await askAssistant({ ctx, client, model: modelName(ctx.env), question });
       const row = await ctx.prisma.assistantExchange.create({ data: { question, answer, caveats, toolTrace: JSON.parse(JSON.stringify(trace)) } });
       await audit(ctx, "create", "assistantExchange", row.id);
       return reply.code(201).send(toJson(row));
     } catch (err) {
       if (err instanceof AssistantUnavailable) throw new HttpError(502, err.message);
-      if (err instanceof Anthropic.APIError) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
+      if (isLlmServiceError(err)) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
       throw err;
     }
   });

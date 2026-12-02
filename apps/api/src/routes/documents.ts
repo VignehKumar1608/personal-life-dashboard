@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import multipart from "@fastify/multipart";
-import Anthropic from "@anthropic-ai/sdk";
 import type { Document, DocumentVersion, Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { audit, HttpError, type Ctx } from "../app.js";
-import { makeLlm, type LlmClient } from "../advisor/advisor.js";
+import { AI_NOT_SET_UP, isLlmServiceError, makeLlm, type LlmClient } from "../advisor/advisor.js";
+import { modelName } from "../env.js";
 import { AI_READABLE, extractFromFile, ExtractionFailed, type ExtractionBody } from "../advisor/extract.js";
 import { checkFileContent, cleanFileName, extensionOf, FILE_TYPES } from "../lib/files.js";
 import { fromDate, toDate } from "../lib/dates.js";
@@ -311,7 +311,7 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
 
   // ---------- AI reading (drafts only) ----------
   app.post("/documents/:id/extract", async (req, reply) => {
-    if (!client) throw new HttpError(503, "The AI reader is not set up. Add ANTHROPIC_API_KEY to the server settings.");
+    if (!client) throw new HttpError(503, `The AI reader is not set up. ${AI_NOT_SET_UP}`);
     const id = (req.params as { id: string }).id;
     const b = z.object({ allowSensitive: z.boolean().default(false) }).parse(req.body ?? {});
     const doc = await load(ctx, id);
@@ -333,13 +333,13 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
       mime = "text/plain";
     }
     try {
-      const body = await extractFromFile({ client, model: ctx.env.ADVISOR_MODEL, mime, data, title: doc.title });
+      const body = await extractFromFile({ client, model: modelName(ctx.env), mime, data, title: doc.title });
       const row = await ctx.prisma.documentExtraction.create({ data: { documentId: id, versionId: v.id, bodyEnc: ctx.cipher.encrypt(JSON.stringify(body))! } });
       await audit(ctx, "ai-extract", "document", id, { version: v.version, sensitive: SENSITIVE.has(doc.category) });
       return reply.code(201).send({ id: row.id, status: row.status, createdAt: row.createdAt.toISOString(), ...body });
     } catch (e) {
       if (e instanceof ExtractionFailed) throw new HttpError(502, e.message);
-      if (e instanceof Anthropic.APIError) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
+      if (isLlmServiceError(e)) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
       throw e;
     }
   });

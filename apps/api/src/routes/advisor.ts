@@ -1,8 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import { audit, HttpError, type Ctx } from "../app.js";
-import { askAdvisor, AdvisorUnavailable, DISCLAIMER, type LlmClient } from "../advisor/advisor.js";
+import { AI_NOT_SET_UP, askAdvisor, AdvisorUnavailable, DISCLAIMER, isLlmServiceError, makeLlm, type LlmClient } from "../advisor/advisor.js";
+import { modelName } from "../env.js";
 import { loadAdvisorData } from "../advisor/context.js";
 import { runTool } from "../advisor/tools.js";
 import { toJson } from "../lib/serialize.js";
@@ -12,9 +12,9 @@ const Compare = z.object({ extraMonthly: z.number().min(0).max(100_000_000).defa
 const Decision = z.object({ note: z.string().max(1000).optional() });
 
 export async function advisorRoutes(app: FastifyInstance, ctx: Ctx, opts: { client?: LlmClient } = {}) {
-  const client: LlmClient | null = opts.client ?? (ctx.env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: ctx.env.ANTHROPIC_API_KEY }) : null);
+  const client: LlmClient | null = opts.client ?? makeLlm(ctx.env);
 
-  app.get("/advisor/status", async () => ({ aiEnabled: client !== null, model: ctx.env.ADVISOR_MODEL, disclaimer: DISCLAIMER }));
+  app.get("/advisor/status", async () => ({ aiEnabled: client !== null, model: modelName(ctx.env), disclaimer: DISCLAIMER }));
 
   /** Deterministic strategy comparison. Works without an API key and never calls AI. */
   app.post("/advisor/compare", async (req) => {
@@ -25,18 +25,18 @@ export async function advisorRoutes(app: FastifyInstance, ctx: Ctx, opts: { clie
   });
 
   app.post("/advisor/ask", async (req, reply) => {
-    if (!client) throw new HttpError(503, "The AI advisor is not set up. Add ANTHROPIC_API_KEY to the server settings.");
+    if (!client) throw new HttpError(503, `The AI advisor is not set up. ${AI_NOT_SET_UP}`);
     const { question } = Question.parse(req.body);
     const data = await loadAdvisorData(ctx);
     try {
-      const { recommendation, trace } = await askAdvisor({ client, model: ctx.env.ADVISOR_MODEL, question, data });
+      const { recommendation, trace } = await askAdvisor({ client, model: modelName(ctx.env), question, data });
       const { title, summary, ...body } = recommendation;
       const row = await ctx.prisma.advisorRecommendation.create({ data: { question, title, summary, body, toolTrace: JSON.parse(JSON.stringify(trace)), source: "ai" } });
       await audit(ctx, "create", "advisorRecommendation", row.id);
       return reply.code(201).send({ ...(toJson(row) as object), disclaimer: DISCLAIMER });
     } catch (err) {
       if (err instanceof AdvisorUnavailable) throw new HttpError(502, err.message);
-      if (err instanceof Anthropic.APIError) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
+      if (isLlmServiceError(err)) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
       throw err;
     }
   });

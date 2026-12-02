@@ -13,7 +13,16 @@ const schema = z.object({
   VAPID_SUBJECT: z.string().default("mailto:owner@localhost"),
   /** Android push (Firebase Cloud Messaging). Path to a Firebase service-account JSON file; keep it out of the repo. */
   FCM_SERVICE_ACCOUNT_FILE: z.string().optional(),
-  /** Enables the AI debt advisor. Without it only the deterministic comparison works. */
+  /**
+   * AI features (advisor, assistant, document reader). Without a model only the deterministic parts work.
+   * Option 1: any server speaking the OpenAI chat-completions protocol with tool calling (llama.cpp, vLLM, LocalAI,
+   * LM Studio, or a hosted open-model service): set LLM_BASE_URL (e.g. http://localhost:8080/v1) and LLM_MODEL.
+   * LLM_API_KEY is only needed if the server asks for one.
+   */
+  LLM_BASE_URL: z.string().url().optional(),
+  LLM_API_KEY: z.string().optional(),
+  LLM_MODEL: z.string().optional(),
+  /** Option 2: Anthropic's API. */
   ANTHROPIC_API_KEY: z.string().optional(),
   ADVISOR_MODEL: z.string().default("claude-sonnet-5-5"),
   /** Where encrypted documents are stored. Back this folder up together with DATA_ENCRYPTION_KEY. */
@@ -24,4 +33,7 @@ const schema = z.object({
 });
 
 export type Env = z.infer<typeof schema>;
+
+/** The model name to send: LLM_MODEL if set, else ADVISOR_MODEL. */
+export const modelName = (env: Pick<Env, "LLM_MODEL" | "ADVISOR_MODEL">) => env.LLM_MODEL ?? env.ADVISOR_MODEL;
 export const loadEnv = (src: NodeJS.ProcessEnv = process.env): Env => schema.parse(src);
