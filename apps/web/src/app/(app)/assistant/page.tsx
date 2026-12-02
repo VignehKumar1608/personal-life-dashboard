@@ -34,7 +34,7 @@ export default function AssistantPage() {
     <>
       <div className="page-head"><div><h1>Assistant</h1><div className="muted small">Ask about your debts, payments, savings, insurance, construction and tasks. It only reads; it cannot change anything.</div></div></div>
       <div className="banner info" role="note">Health records, documents and notes are kept out of the assistant on purpose. Account and policy numbers, lender names and nominees are never sent. For repayment plans use the Advisor page, which does the calculations.</div>
-      {status.data && !status.data.aiEnabled && <div className="banner warn" role="status">The assistant is off. Add ANTHROPIC_API_KEY to the server settings to turn it on.</div>}
+      {status.data && !status.data.aiEnabled && <div className="banner warn" role="status">The assistant is off. Set LLM_BASE_URL and LLM_MODEL (an open model server) in the server settings to turn it on.</div>}
       {error && <div className="error" role="alert" style={{ marginBottom: 12 }}>{error}</div>}
       <div className="card">
         <form className="stack" onSubmit={ask}>

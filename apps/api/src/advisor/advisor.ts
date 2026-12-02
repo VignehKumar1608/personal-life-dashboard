@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { AdvisorData } from "./context.js";
+import { LlmError, OpenAiCompatClient } from "../lib/openai-compat.js";
 import { runTool, TOOL_DEFS } from "./tools.js";
 
 export const DISCLAIMER = "AI recommendations are decision-support tools, not professional financial advice. Check them against your loan documents before acting.";
@@ -99,7 +100,13 @@ export async function askAdvisor(opts: { client: LlmClient; model: string; quest
   throw new AdvisorUnavailable("The advisor did not produce a recommendation. Try rephrasing the question.");
 }
 
-/** The real client when a key is configured, otherwise null. */
-export function makeLlm(env: { ANTHROPIC_API_KEY?: string }): LlmClient | null {
+/** The configured model client: an OpenAI-compatible server if LLM_BASE_URL is set, else Anthropic if there is a key, else null. */
+export function makeLlm(env: { LLM_BASE_URL?: string; LLM_API_KEY?: string; ANTHROPIC_API_KEY?: string }): LlmClient | null {
+  if (env.LLM_BASE_URL) return new OpenAiCompatClient({ baseUrl: env.LLM_BASE_URL, apiKey: env.LLM_API_KEY }) as unknown as LlmClient;
   return env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) : null;
 }
+
+export const AI_NOT_SET_UP = "Set LLM_BASE_URL and LLM_MODEL (an open model server) or ANTHROPIC_API_KEY in the server settings.";
+
+/** True for failures of the model service itself (as opposed to bugs), which are shown as "try again". */
+export const isLlmServiceError = (e: unknown) => e instanceof Anthropic.APIError || e instanceof LlmError;

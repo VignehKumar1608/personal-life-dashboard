@@ -112,7 +112,7 @@ export default function AdvisorPage() {
       <div className="card" style={{ marginTop: 16 }}>
         <h2>Ask the advisor</h2>
         {status.data && !status.data.aiEnabled ? (
-          <p className="muted">The AI advisor needs <code>ANTHROPIC_API_KEY</code> in the server settings. The comparison above works without it.</p>
+          <p className="muted">The AI advisor needs a model: set <code>LLM_BASE_URL</code> and <code>LLM_MODEL</code> in the server settings. The comparison above works without it.</p>
         ) : (
           <form className="stack" onSubmit={ask}>
             <label>Your question<textarea name="question" rows={3} required minLength={3} placeholder="Which debt should I close first? What if I put my bonus toward a loan?" /></label>

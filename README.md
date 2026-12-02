@@ -73,7 +73,7 @@ Notifications go from your server straight to Firebase; Expo's push service is n
 
 Upload PDFs, images, Word, Excel, text and CSV files (up to 25 MB) with a type, tags, related person, expiry date and important dates. Files are checked by content, encrypted with `DATA_ENCRYPTION_KEY` and stored under `DOCUMENT_STORAGE_DIR` (default `./data/documents`, git-ignored). **Back that folder up together with the key; without either, the files cannot be opened.** Each document keeps its version history, can be linked to a loan, policy or construction project, and an expiry date or important date creates a reminder.
 
-"Read with AI" (needs `ANTHROPIC_API_KEY`) summarises a PDF, image, Word, Excel or text file and suggests dates, amounts and rates with the exact quote. These are drafts you accept or reject one by one. Accepting a date fills only that document's own dates; amounts and rates are never written into loans or policies. Health and identity documents are sent only if you allow it for that request. Search covers titles, descriptions, tags, file names and the text inside PDF, Word, Excel, text and CSV files (the newest version of each), with a snippet showing where it matched. The text is stored encrypted like the file and decrypted in memory only while searching; photos and scanned images are not read (no OCR). Files stored before this existed are indexed by `POST /documents/reindex`. "Read with AI" also works on Word and Excel files: they are converted to text on the server and sent as text.
+"Read with AI" (needs a model, see "AI models") summarises a PDF, image, Word, Excel or text file and suggests dates, amounts and rates with the exact quote. These are drafts you accept or reject one by one. Accepting a date fills only that document's own dates; amounts and rates are never written into loans or policies. Health and identity documents are sent only if you allow it for that request. Search covers titles, descriptions, tags, file names and the text inside PDF, Word, Excel, text and CSV files (the newest version of each), with a snippet showing where it matched. The text is stored encrypted like the file and decrypted in memory only while searching; photos and scanned images are not read (no OCR). Files stored before this existed are indexed by `POST /documents/reindex`. "Read with AI" also works on Word and Excel files: they are converted to text on the server and sent as text.
 
 ## Tasks and calendar
 
@@ -97,15 +97,29 @@ Personal notes with tags, pinning and search over titles, text and tags (case-in
 
 ## Assistant
 
-A read-only question box over your data (`/assistant`), using the same `ANTHROPIC_API_KEY` as the advisor. It answers by calling fixed lookups: overview and debts, upcoming reminders, open tasks, savings, construction, insurance and career. It cannot change anything and does no arithmetic of its own; for payoff plans it points to the Advisor page. Each answer is saved with the list of lookups behind it and can be deleted. Not sent to the model, by design and covered by tests: health records and health reminders, documents, knowledge notes (private or not), account and policy numbers, lender names, nominees and notes.
+A read-only question box over your data (`/assistant`), using the same model as the advisor. It answers by calling fixed lookups: overview and debts, upcoming reminders, open tasks, savings, construction, insurance and career. It cannot change anything and does no arithmetic of its own; for payoff plans it points to the Advisor page. Each answer is saved with the list of lookups behind it and can be deleted. Not sent to the model, by design and covered by tests: health records and health reminders, documents, knowledge notes (private or not), account and policy numbers, lender names, nominees and notes.
 
 ## Reports
 
 The Overview page downloads a finance workbook (summary, debts, the 24-month cash projection, savings goals, insurance) and the construction page downloads the project report as PDF or Excel. Reports carry no account numbers, policy numbers, nominees or notes, and each download is written to the audit log. The PDF is a short printable summary (money, schedule, alerts, budget by category, payments still to make).
 
+## AI models
+
+The advisor, assistant and document reader all use one model setting and work with open models; no paid key is needed. Set these on the API:
+
+```
+LLM_BASE_URL=http://localhost:8080/v1   # any OpenAI-compatible server
+LLM_MODEL=<model name the server expects>
+LLM_API_KEY=                            # only if the server asks for one
+```
+
+Any server that speaks the OpenAI chat-completions protocol **and supports tool calling** works: [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server --jinja`, [vLLM](https://docs.vllm.ai) with `--enable-auto-tool-choice` and a tool parser for your model, or LocalAI. Pick an instruction-tuned open model that is good at tool calling (the Qwen 2.5/3 Instruct, Llama 3.x Instruct and Mistral families are the usual choices; use the largest your hardware runs). Running it yourself keeps every prompt on your own machine. A hosted service that exposes open models through the same protocol also works if you prefer not to run hardware; check its current free tier and what it does with your prompts, because the advisor sends debt balances, rates and payments, the assistant sends the lookups it makes, and the document reader sends the document's text.
+
+How the app copes with open models: all arithmetic is done in code, answers are saved as drafts you confirm, and a model that returns something unusable gets one correction round and then a plain "try again". Smaller models are less reliable at calling tools, so expect to rephrase now and then. PDFs and Word/Excel files are converted to text on the server before they are sent; images are sent only if the model has vision. If you do have an Anthropic key you can set `ANTHROPIC_API_KEY` instead (and `ADVISOR_MODEL`); `LLM_BASE_URL` wins when both are set.
+
 ## Roadmap
 
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.
 2. **Home construction (done)**: budget by category (approved, revised, paid, billed), contractors with warranties, stages with dependencies and a projected finish date, payment milestones with reminders, alerts (overruns, funding gap, delays), Excel report. Next: document vault, AI assistant.
-   **Debt advisor (done)**: side-by-side strategy comparison (works with no AI), and an AI advisor that can only use the finance engine as tools; its answers are saved as drafts with the calculations behind them, and nothing changes until you confirm. Set `ANTHROPIC_API_KEY` (and optionally `ADVISOR_MODEL`) on the API to turn it on. Only debt balances, rates, payments and monthly totals are sent; account numbers, lender names, notes, documents and health data are not.
+   **Debt advisor (done)**: side-by-side strategy comparison (works with no AI), and an AI advisor that can only use the finance engine as tools; its answers are saved as drafts with the calculations behind them, and nothing changes until you confirm. Configure a model (see "AI models") to turn it on. Only debt balances, rates, payments and monthly totals are sent; account numbers, lender names, notes, documents and health data are not.
 3. **Savings and investments (done), health (done), career (done), knowledge base (done), assistant (done), reports (done).** Everything in the PRD list is now built; what remains is trying it on real devices and with real keys.

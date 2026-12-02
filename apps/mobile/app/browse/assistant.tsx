@@ -31,7 +31,7 @@ export default function Assistant() {
     <Screen onRefresh={history.reload} refreshing={history.loading}>
       <Stack.Screen options={{ title: "Assistant" }} />
       <Muted>It only reads your data and cannot change anything. Health records, documents and notes are kept out of it.</Muted>
-      {status.data && !status.data.aiEnabled && <Banner>The assistant is off. Add ANTHROPIC_API_KEY on the server.</Banner>}
+      {status.data && !status.data.aiEnabled && <Banner>The assistant is off. Set LLM_BASE_URL and LLM_MODEL on the server.</Banner>}
       {err && <ErrorText>{err}</ErrorText>}
       <Card>
         <Input label="Your question" value={question} onChangeText={setQuestion} multiline editable={!busy} style={{ minHeight: 80, textAlignVertical: "top" }} />
