@@ -20,7 +20,8 @@ Needs Node 22, pnpm and Postgres 16.
 
 ```sh
 pnpm install
-cp apps/api/.env.example apps/api/.env    # set DATA_ENCRYPTION_KEY
+cp apps/api/.env.example apps/api/.env    # set DATA_ENCRYPTION_KEY; the API and owner script read this file
+cp packages/db/.env.example packages/db/.env   # database address for migrations
 pnpm --filter @pld/db exec prisma migrate deploy
 OWNER_EMAIL=you@example.com OWNER_PASSWORD='12+ characters' pnpm --filter @pld/api owner:create --totp
 pnpm --filter @pld/api dev

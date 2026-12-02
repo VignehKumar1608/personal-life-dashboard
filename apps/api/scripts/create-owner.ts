@@ -5,9 +5,10 @@
  */
 import { randomBytes } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
-import { loadEnv } from "../src/env.js";
+import { loadDotEnv, loadEnv } from "../src/env.js";
 import { base32Encode, FieldCipher, hashPassword } from "../src/lib/crypto.js";
 
+loadDotEnv();
 const env = loadEnv();
 const prisma = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
 const email = process.env.OWNER_EMAIL?.toLowerCase();
