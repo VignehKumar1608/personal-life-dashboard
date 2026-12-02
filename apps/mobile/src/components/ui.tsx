@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, useColorScheme, View, type ViewStyle } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type TextInputProps, type ViewStyle } from "react-native";
 
 export function useTheme() {
   const dark = useColorScheme() === "dark";
@@ -64,6 +64,18 @@ export function Button({ title, onPress, kind = "primary", disabled }: { title: 
       style={({ pressed }) => [s.button, { backgroundColor: primary ? t.accent : "transparent", borderColor: primary ? t.accent : t.line, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}>
       <Text style={{ color: primary ? t.onAccent : t.accent, fontWeight: "600", fontSize: 15 }}>{title}</Text>
     </Pressable>
+  );
+}
+
+export function Input(props: TextInputProps & { label: string }) {
+  const t = useTheme();
+  const { label, style, ...rest } = props;
+  return (
+    <View style={{ gap: 4 }}>
+      <Muted>{label}</Muted>
+      <TextInput accessibilityLabel={label} placeholderTextColor={t.muted} {...rest}
+        style={[{ borderWidth: 1, borderColor: t.line, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, minHeight: 44, color: t.text, backgroundColor: t.card, fontSize: 16 }, style]} />
+    </View>
   );
 }
 

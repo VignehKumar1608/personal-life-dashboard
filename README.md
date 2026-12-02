@@ -53,7 +53,7 @@ Personal figures never go in this repo. Tests use made-up sample data; files nam
 
 ## Android app (`apps/mobile`)
 
-Expo (React Native) app: sign in, overview, debts, reminders with Done / Tomorrow / Skip, and push notifications. It talks to the same API with a bearer token kept in the phone's secure storage (`POST /auth/login` with `"client": "mobile"`), and only to an `https://` server address.
+Expo (React Native) app: sign in, overview, debts, reminders with Done / Tomorrow / Skip, and push notifications. The More tab opens tasks (add and complete), savings and holdings, health (appointments, medicines, latest readings), career, knowledge search and the assistant. Creating and editing records beyond tasks is done on the web. It talks to the same API with a bearer token kept in the phone's secure storage (`POST /auth/login` with `"client": "mobile"`), and only to an `https://` server address.
 
 It is outside the pnpm workspace (Metro needs a flat install) and has its own CI job:
 
@@ -108,4 +108,4 @@ The Overview page downloads a finance workbook (summary, debts, the 24-month cas
 1. **MVP**: owner login, debts and payments, credit cards, income/expenses, cash flow, dashboard, reminders with push, insurance.
 2. **Home construction (done)**: budget by category (approved, revised, paid, billed), contractors with warranties, stages with dependencies and a projected finish date, payment milestones with reminders, alerts (overruns, funding gap, delays), Excel report. Next: document vault, AI assistant.
    **Debt advisor (done)**: side-by-side strategy comparison (works with no AI), and an AI advisor that can only use the finance engine as tools; its answers are saved as drafts with the calculations behind them, and nothing changes until you confirm. Set `ANTHROPIC_API_KEY` (and optionally `ADVISOR_MODEL`) on the API to turn it on. Only debt balances, rates, payments and monthly totals are sent; account numbers, lender names, notes, documents and health data are not.
-3. **Savings and investments (done), health (done), career (done), knowledge base (done), assistant (done), reports (done).** Next: Android screens for the newer modules, content search and Word/Excel reading in the document vault.
+3. **Savings and investments (done), health (done), career (done), knowledge base (done), assistant (done), reports (done).** Next: content search and Word/Excel reading in the document vault.
