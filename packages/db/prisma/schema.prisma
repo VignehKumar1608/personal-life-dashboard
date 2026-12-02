@@ -35,14 +35,14 @@ model Owner {
 
 /// Login sessions. The cookie holds a random token; only its SHA-256 hash is stored.
 model Session {
-  id         String    @id @default(uuid())
-  ownerId    String
-  owner      Owner     @relation(fields: [ownerId], references: [id])
-  tokenHash  String    @unique
-  createdAt  DateTime  @default(now())
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  userAgent  String?
+  id        String    @id @default(uuid())
+  ownerId   String
+  owner     Owner     @relation(fields: [ownerId], references: [id])
+  tokenHash String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  userAgent String?
 }
 
 model Passkey {
@@ -56,27 +56,27 @@ model Passkey {
 }
 
 model Device {
-  id        String    @id @default(uuid())
-  ownerId   String
-  owner     Owner     @relation(fields: [ownerId], references: [id])
-  platform  String // android | web
-  pushToken String    @unique
+  id           String    @id @default(uuid())
+  ownerId      String
+  owner        Owner     @relation(fields: [ownerId], references: [id])
+  platform     String // android | web
+  pushToken    String    @unique
   /// Web Push subscription (endpoint + keys); null for Android (FCM token is pushToken).
   subscription Json?
-  label     String?
-  createdAt DateTime  @default(now())
-  lastSeen  DateTime  @default(now())
-  revokedAt DateTime?
+  label        String?
+  createdAt    DateTime  @default(now())
+  lastSeen     DateTime  @default(now())
+  revokedAt    DateTime?
 }
 
 model AuditLog {
-  id        String   @id @default(uuid())
-  at        DateTime @default(now())
-  actor     String // owner | ai | system
-  action    String
-  entity    String
-  entityId  String?
-  details   Json     @default("{}")
+  id       String   @id @default(uuid())
+  at       DateTime @default(now())
+  actor    String // owner | ai | system
+  action   String
+  entity   String
+  entityId String?
+  details  Json     @default("{}")
 
   @@index([entity, entityId])
 }
@@ -128,40 +128,40 @@ model Account {
 
 /// Partial information is allowed: only name, category and outstanding are required.
 model Debt {
-  id                   String         @id @default(uuid())
+  id                   String             @id @default(uuid())
   name                 String
   category             DebtCategory
   customCategory       String?
   lender               String?
   originalPrincipal    BigInt?
   outstandingPrincipal BigInt
-  annualRatePct        Decimal?       @db.Decimal(6, 3)
-  rateType             RateType       @default(FIXED)
+  annualRatePct        Decimal?           @db.Decimal(6, 3)
+  rateType             RateType           @default(FIXED)
   tenureMonths         Int?
-  startDate            DateTime?      @db.Date
-  maturityDate         DateTime?      @db.Date
+  startDate            DateTime?          @db.Date
+  maturityDate         DateTime?          @db.Date
   emiAmount            BigInt?
   emiDueDay            Int? // 1..31
   interestOnlyAmount   BigInt?
   /// How it is repaid; drives the finance-engine projection (emi | instalment | interest_only | bullet | staged).
-  repaymentKind        String         @default("emi")
+  repaymentKind        String             @default("emi")
   /// Share of each payment that someone else pays (e.g. parents). Not counted as the owner's cash.
   othersPayMonthly     BigInt?
   /// Bullet loans: interest accrued but not yet paid, and the dates it falls due.
   accruedInterest      BigInt?
-  interestDueDates     DateTime[]     @db.Date
+  interestDueDates     DateTime[]         @db.Date
   /// Staged loans: sanctioned amount and the month full EMI begins.
   sanctionedAmount     BigInt?
-  emiStartDate         DateTime?      @db.Date
-  prepaymentChargePct  Decimal?       @db.Decimal(5, 2)
+  emiStartDate         DateTime?          @db.Date
+  prepaymentChargePct  Decimal?           @db.Decimal(5, 2)
   prepaymentTerms      String?
-  noPrepaymentUntil    DateTime?      @db.Date
+  noPrepaymentUntil    DateTime?          @db.Date
   collateral           String?
   accountNumberEnc     Bytes?
   notes                String?
   closedAt             DateTime?
-  createdAt            DateTime       @default(now())
-  updatedAt            DateTime       @updatedAt
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
   deletedAt            DateTime?
   payments             DebtPayment[]
   rateHistory          DebtRateChange[]
@@ -203,41 +203,41 @@ model PlannedCashItem {
 }
 
 model DebtPayment {
-  id          String          @id @default(uuid())
-  debtId      String
-  debt        Debt            @relation(fields: [debtId], references: [id])
-  kind        DebtPaymentKind
-  dueDate     DateTime?       @db.Date
-  paidDate    DateTime?       @db.Date
-  amount      BigInt
-  principal   BigInt?
-  interest    BigInt?
-  charges     BigInt?
-  status      PaymentStatus   @default(PENDING)
-  externalRef String?
+  id           String          @id @default(uuid())
+  debtId       String
+  debt         Debt            @relation(fields: [debtId], references: [id])
+  kind         DebtPaymentKind
+  dueDate      DateTime?       @db.Date
+  paidDate     DateTime?       @db.Date
+  amount       BigInt
+  principal    BigInt?
+  interest     BigInt?
+  charges      BigInt?
+  status       PaymentStatus   @default(PENDING)
+  externalRef  String?
   /// Same rule as finance-engine paymentDedupeKey: stops a payment being counted twice.
-  dedupeKey   String          @unique
-  receiptId   String?
+  dedupeKey    String          @unique
+  receiptId    String?
   /// Correction chain: a corrected payment points to the row it replaces.
-  supersedesId String?        @unique
-  supersedes   DebtPayment?   @relation("Correction", fields: [supersedesId], references: [id])
-  supersededBy DebtPayment?   @relation("Correction")
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  deletedAt   DateTime?
+  supersedesId String?         @unique
+  supersedes   DebtPayment?    @relation("Correction", fields: [supersedesId], references: [id])
+  supersededBy DebtPayment?    @relation("Correction")
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
 
   @@index([debtId, dueDate])
 }
 
 model CreditCard {
-  id            String   @id @default(uuid())
-  accountId     String   @unique
-  account       Account  @relation(fields: [accountId], references: [id])
+  id            String          @id @default(uuid())
+  accountId     String          @unique
+  account       Account         @relation(fields: [accountId], references: [id])
   issuer        String?
   creditLimit   BigInt
   statementDay  Int
   dueDay        Int
-  annualRatePct Decimal? @db.Decimal(6, 3)
+  annualRatePct Decimal?        @db.Decimal(6, 3)
   statements    CardStatement[]
 }
 
@@ -266,22 +266,22 @@ enum TxnKind {
 
 /// One row per money movement; `kind` decides how it is counted (see finance-engine cashflow.ts).
 model Transaction {
-  id            String    @id @default(uuid())
+  id            String         @id @default(uuid())
   accountId     String
-  account       Account   @relation(fields: [accountId], references: [id])
+  account       Account        @relation(fields: [accountId], references: [id])
   kind          TxnKind
-  date          DateTime  @db.Date
+  date          DateTime       @db.Date
   amount        BigInt
   category      String?
-  fixed         Boolean   @default(false)
+  fixed         Boolean        @default(false)
   description   String?
   toAccountId   String? // transfers and card payments
-  debtPaymentId String?   @unique
+  debtPaymentId String?        @unique
   recurringId   String?
   recurring     RecurringRule? @relation(fields: [recurringId], references: [id])
-  dedupeKey     String    @unique
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  dedupeKey     String         @unique
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
   deletedAt     DateTime?
 
   @@index([date])
@@ -327,34 +327,34 @@ enum PolicyCategory {
 }
 
 model InsurancePolicy {
-  id                 String          @id @default(uuid())
-  name               String
-  provider           String
-  category           PolicyCategory
-  policyNumberEnc    Bytes?
-  policyholder       String?
-  insuredMembers     String[]
-  coverAmount        BigInt?
-  premiumAmount      BigInt?
-  premiumFrequency   String? // monthly | quarterly | half_yearly | yearly | single
-  startDate          DateTime?       @db.Date
-  renewalDate        DateTime?       @db.Date
-  expiryDate         DateTime?       @db.Date
-  maturityDate       DateTime?       @db.Date
-  policyTermYears    Int?
-  premiumTermYears   Int?
-  nomineeEnc         Bytes?
-  customerCare       String?
-  claimProcedure     String?
-  waitingPeriods     String?
-  exclusions         String?
+  id               String           @id @default(uuid())
+  name             String
+  provider         String
+  category         PolicyCategory
+  policyNumberEnc  Bytes?
+  policyholder     String?
+  insuredMembers   String[]
+  coverAmount      BigInt?
+  premiumAmount    BigInt?
+  premiumFrequency String? // monthly | quarterly | half_yearly | yearly | single
+  startDate        DateTime?        @db.Date
+  renewalDate      DateTime?        @db.Date
+  expiryDate       DateTime?        @db.Date
+  maturityDate     DateTime?        @db.Date
+  policyTermYears  Int?
+  premiumTermYears Int?
+  nomineeEnc       Bytes?
+  customerCare     String?
+  claimProcedure   String?
+  waitingPeriods   String?
+  exclusions       String?
   /// Days before renewal to remind; negative values remind after the date while unpaid.
-  reminderOffsets    Int[]           @default([90, 30, 7, 1, 0, -3])
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
-  deletedAt          DateTime?
-  premiums           PremiumPayment[]
-  claims             InsuranceClaim[]
+  reminderOffsets  Int[]            @default([90, 30, 7, 1, 0, -3])
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  deletedAt        DateTime?
+  premiums         PremiumPayment[]
+  claims           InsuranceClaim[]
 }
 
 model PremiumPayment {
@@ -371,13 +371,13 @@ model PremiumPayment {
 }
 
 model InsuranceClaim {
-  id        String          @id @default(uuid())
-  policyId  String
-  policy    InsurancePolicy @relation(fields: [policyId], references: [id])
-  date      DateTime        @db.Date
-  amount    BigInt?
-  status    String
-  notes     String?
+  id       String          @id @default(uuid())
+  policyId String
+  policy   InsurancePolicy @relation(fields: [policyId], references: [id])
+  date     DateTime        @db.Date
+  amount   BigInt?
+  status   String
+  notes    String?
 }
 
 // ---------- Reminders (shared by every module) ----------
@@ -392,24 +392,24 @@ enum ReminderStatus {
 }
 
 model Reminder {
-  id          String   @id @default(uuid())
+  id          String               @id @default(uuid())
   title       String
   category    String // loan_payment | card_payment | insurance_renewal | construction | health | career | personal | document_expiry | custom
-  priority    Int      @default(2) // 1 high .. 3 low
+  priority    Int                  @default(2) // 1 high .. 3 low
   /// Source record that generated it, so it can be regenerated when the record changes.
   sourceType  String?
   sourceId    String?
   rrule       String? // null = one-time
   /// First (or only) due date; recurrences are counted from it.
-  dueAt       DateTime @db.Date
+  dueAt       DateTime             @db.Date
   /// Notify this many days before each due date (0 = on the day, negative = after it).
-  offsetsDays Int[]    @default([0])
-  fireTime    String   @default("09:00")
-  timezone    String   @default("Asia/Kolkata")
+  offsetsDays Int[]                @default([0])
+  fireTime    String               @default("09:00")
+  timezone    String               @default("Asia/Kolkata")
   notes       String?
-  active      Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  active      Boolean              @default(true)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
   occurrences ReminderOccurrence[]
 
   @@index([sourceType, sourceId])
@@ -434,24 +434,61 @@ model ReminderOccurrence {
   @@index([status, fireAt])
 }
 
-// ---------- Documents (vault arrives in Phase 2; links exist now) ----------
+// ---------- Document vault ----------
+
+enum ExtractionStatus {
+  DRAFT
+  REVIEWED
+}
 
 model Document {
-  id          String         @id @default(uuid())
-  title       String
-  category    String
-  description String?
-  storageKey  String // encrypted object in storage
+  id             String               @id @default(uuid())
+  title          String
+  category       String
+  description    String?
+  relatedPerson  String?
+  tags           String[]
+  expiryDate     DateTime?            @db.Date
+  /// [{id, label, date, remind}] dates the owner cares about (renewal, review, handover...)
+  importantDates Json                 @default("[]")
+  uploadedAt     DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  deletedAt      DateTime?
+  versions       DocumentVersion[]
+  extractions    DocumentExtraction[]
+  links          DocumentLink[]
+
+  @@index([category])
+}
+
+/// One uploaded file. The file itself is encrypted on disk under storageKey.
+model DocumentVersion {
+  id          String               @id @default(uuid())
+  documentId  String
+  document    Document             @relation(fields: [documentId], references: [id])
+  version     Int
+  storageKey  String               @unique
+  fileName    String
   mimeType    String
   sizeBytes   Int
   sha256      String
-  tags        String[]
-  expiryDate  DateTime?      @db.Date
-  version     Int            @default(1)
-  previousId  String?
-  uploadedAt  DateTime       @default(now())
-  deletedAt   DateTime?
-  links       DocumentLink[]
+  uploadedAt  DateTime             @default(now())
+  extractions DocumentExtraction[]
+
+  @@unique([documentId, version])
+}
+
+/// AI reading of a document. Always a draft: nothing in it is applied until the owner accepts an item.
+model DocumentExtraction {
+  id         String           @id @default(uuid())
+  documentId String
+  document   Document         @relation(fields: [documentId], references: [id])
+  versionId  String
+  version    DocumentVersion  @relation(fields: [versionId], references: [id])
+  status     ExtractionStatus @default(DRAFT)
+  /// Encrypted JSON: {summary, items: [{id, kind, label, value, quote, state}], missing: []}
+  bodyEnc    Bytes
+  createdAt  DateTime         @default(now())
 }
 
 model DocumentLink {
@@ -482,23 +519,23 @@ enum ExpenseStatus {
 }
 
 model ConstructionProject {
-  id               String   @id @default(uuid())
+  id               String                @id @default(uuid())
   name             String
   location         String?
   plotDimensions   String?
-  builtUpAreaSqft  Decimal? @db.Decimal(10, 2)
+  builtUpAreaSqft  Decimal?              @db.Decimal(10, 2)
   floors           Int?
   constructionType String?
-  startDate        DateTime? @db.Date
-  targetCompletion DateTime? @db.Date
+  startDate        DateTime?             @db.Date
+  targetCompletion DateTime?             @db.Date
   /// Money secured for the build (loan sanctioned + own money). Used for the funding gap.
   fundsAvailable   BigInt?
   architect        String?
   engineer         String?
   permissions      String?
   notes            String?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
   deletedAt        DateTime?
   categories       BudgetCategory[]
   contractors      Contractor[]
@@ -508,35 +545,35 @@ model ConstructionProject {
 }
 
 model BudgetCategory {
-  id        String              @id @default(uuid())
-  projectId String
-  project   ConstructionProject @relation(fields: [projectId], references: [id])
-  name      String
-  approved  BigInt              @default(0)
+  id         String                @id @default(uuid())
+  projectId  String
+  project    ConstructionProject   @relation(fields: [projectId], references: [id])
+  name       String
+  approved   BigInt                @default(0)
   /// Revised budget; when set it replaces the approved amount in every calculation.
-  revised   BigInt?
-  sortOrder Int                 @default(0)
-  expenses  ConstructionExpense[]
+  revised    BigInt?
+  sortOrder  Int                   @default(0)
+  expenses   ConstructionExpense[]
   milestones PaymentMilestone[]
 
   @@unique([projectId, name])
 }
 
 model Contractor {
-  id             String              @id @default(uuid())
+  id             String                @id @default(uuid())
   projectId      String
-  project        ConstructionProject @relation(fields: [projectId], references: [id])
+  project        ConstructionProject   @relation(fields: [projectId], references: [id])
   name           String
   trade          String?
   phone          String?
   email          String?
   contractAmount BigInt?
-  warrantyUntil  DateTime?           @db.Date
+  warrantyUntil  DateTime?             @db.Date
   warrantyNotes  String?
   workDone       String?
   workPending    String?
   notes          String?
-  createdAt      DateTime            @default(now())
+  createdAt      DateTime              @default(now())
   deletedAt      DateTime?
   stages         ConstructionStage[]
   expenses       ConstructionExpense[]
@@ -544,25 +581,25 @@ model Contractor {
 }
 
 model ConstructionStage {
-  id             String              @id @default(uuid())
-  projectId      String
-  project        ConstructionProject @relation(fields: [projectId], references: [id])
-  name           String
-  plannedStart   DateTime?           @db.Date
-  plannedEnd     DateTime?           @db.Date
-  actualStart    DateTime?           @db.Date
-  actualEnd      DateTime?           @db.Date
-  budget         BigInt?
-  status         StageStatus         @default(NOT_STARTED)
-  completionPct  Int                 @default(0)
-  contractorId   String?
-  contractor     Contractor?         @relation(fields: [contractorId], references: [id])
+  id            String                @id @default(uuid())
+  projectId     String
+  project       ConstructionProject   @relation(fields: [projectId], references: [id])
+  name          String
+  plannedStart  DateTime?             @db.Date
+  plannedEnd    DateTime?             @db.Date
+  actualStart   DateTime?             @db.Date
+  actualEnd     DateTime?             @db.Date
+  budget        BigInt?
+  status        StageStatus           @default(NOT_STARTED)
+  completionPct Int                   @default(0)
+  contractorId  String?
+  contractor    Contractor?           @relation(fields: [contractorId], references: [id])
   /// Ids of stages that must finish first.
-  dependsOn      String[]
-  sortOrder      Int                 @default(0)
-  notes          String?
-  expenses       ConstructionExpense[]
-  milestones     PaymentMilestone[]
+  dependsOn     String[]
+  sortOrder     Int                   @default(0)
+  notes         String?
+  expenses      ConstructionExpense[]
+  milestones    PaymentMilestone[]
 }
 
 model ConstructionExpense {
@@ -591,22 +628,22 @@ model ConstructionExpense {
 
 /// A scheduled payment. Creating one also creates a COMMITTED expense; paying it turns that expense into PAID.
 model PaymentMilestone {
-  id           String              @id @default(uuid())
+  id           String               @id @default(uuid())
   projectId    String
-  project      ConstructionProject @relation(fields: [projectId], references: [id])
+  project      ConstructionProject  @relation(fields: [projectId], references: [id])
   categoryId   String
-  category     BudgetCategory      @relation(fields: [categoryId], references: [id])
+  category     BudgetCategory       @relation(fields: [categoryId], references: [id])
   contractorId String?
-  contractor   Contractor?         @relation(fields: [contractorId], references: [id])
+  contractor   Contractor?          @relation(fields: [contractorId], references: [id])
   stageId      String?
-  stage        ConstructionStage?  @relation(fields: [stageId], references: [id])
+  stage        ConstructionStage?   @relation(fields: [stageId], references: [id])
   name         String
   amount       BigInt
-  dueDate      DateTime            @db.Date
-  status       PaymentStatus       @default(PENDING)
-  expenseId    String?             @unique
+  dueDate      DateTime             @db.Date
+  status       PaymentStatus        @default(PENDING)
+  expenseId    String?              @unique
   expense      ConstructionExpense? @relation(fields: [expenseId], references: [id])
-  createdAt    DateTime            @default(now())
+  createdAt    DateTime             @default(now())
   deletedAt    DateTime?
 }
 
@@ -618,20 +655,20 @@ enum RecommendationStatus {
 
 /// Advisor output. Always starts as DRAFT; nothing changes until the owner confirms it.
 model AdvisorRecommendation {
-  id          String               @id @default(uuid())
-  question    String?
-  title       String
-  summary     String
+  id           String               @id @default(uuid())
+  question     String?
+  title        String
+  summary      String
   /// { steps: [{action, detail}], assumptions: string[], risks: string[] }
-  body        Json
+  body         Json
   /// Every engine call behind the numbers: [{tool, input, output}]
-  toolTrace   Json                 @default("[]")
+  toolTrace    Json                 @default("[]")
   /// "ai" or "engine" (strategy comparison saved without AI)
-  source      String               @default("ai")
-  status      RecommendationStatus @default(DRAFT)
-  decidedAt   DateTime?
+  source       String               @default("ai")
+  status       RecommendationStatus @default(DRAFT)
+  decidedAt    DateTime?
   decisionNote String?
-  createdAt   DateTime             @default(now())
+  createdAt    DateTime             @default(now())
 
   @@index([createdAt])
 }

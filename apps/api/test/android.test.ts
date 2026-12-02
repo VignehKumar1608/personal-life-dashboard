@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
 import { CompositeNotifier, FcmNotifier, type Notifier, type PushDevice } from "../src/notify.js";
 import { runScheduler } from "../src/scheduler.js";
@@ -14,18 +14,16 @@ afterEach(() => new Promise<void>((r) => (server ? server.close(() => r()) : r()
 /** Local stand-in for Google's token endpoint and FCM. */
 async function google(fcm: (hit: Hit) => { status: number; json: unknown }) {
   const hits: Hit[] = [];
-  server = createServer((req, res) => {
-    let body = "";
-    req.on("data", (c) => (body += c));
-    req.on("end", () => {
-      const hit = { url: req.url!, auth: req.headers.authorization, body };
-      hits.push(hit);
-      res.setHeader("content-type", "application/json");
-      if (req.url === "/token") return res.end(JSON.stringify({ access_token: "ya29.test", expires_in: 3600 }));
-      const r = fcm(hit);
-      res.statusCode = r.status;
-      res.end(JSON.stringify(r.json));
-    });
+  server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(c as Buffer);
+    const hit = { url: req.url!, auth: req.headers.authorization, body: Buffer.concat(chunks).toString() };
+    hits.push(hit);
+    res.setHeader("content-type", "application/json");
+    if (req.url === "/token") return res.end(JSON.stringify({ access_token: "ya29.test", expires_in: 3600 }));
+    const r = fcm(hit);
+    res.statusCode = r.status;
+    res.end(JSON.stringify(r.json));
   });
   await new Promise<void>((r) => server!.listen(0, r));
   const base = `http://localhost:${(server.address() as { port: number }).port}`;

@@ -1,4 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { buildApp } from "../src/app.js";
 import { loadEnv } from "../src/env.js";
@@ -21,13 +24,15 @@ export async function resetDb() {
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
 }
 
-export async function setup(opts: { totpSecretEnc?: Buffer; now?: () => Date; notifier?: Notifier; llm?: LlmClient } = {}) {
+export async function setup(opts: { totpSecretEnc?: Buffer; now?: () => Date; notifier?: Notifier; llm?: LlmClient; env?: Record<string, string> } = {}) {
   await resetDb();
   const env = loadEnv({
     DATABASE_URL: TEST_DATABASE_URL,
     DATA_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
     COOKIE_SECURE: "false",
     WEB_ORIGIN: "http://localhost:3000",
+    DOCUMENT_STORAGE_DIR: mkdtempSync(join(tmpdir(), "pld-docs-")),
+    ...opts.env,
   });
   const clock = { now: NOW };
   const { app, ctx } = await buildApp({ env, prisma, now: opts.now ?? (() => clock.now), notifier: opts.notifier, llm: opts.llm });
@@ -44,7 +49,7 @@ export async function setup(opts: { totpSecretEnc?: Buffer; now?: () => Date; no
     cookie = (Array.isArray(set) ? set[0]! : set!).split(";")[0]!;
     return res;
   };
-  return { app, ctx, prisma, call, login, clock };
+  return { app, ctx, prisma, call, login, clock, cookie: () => cookie };
 }
 
 function safeJson(s: string) {

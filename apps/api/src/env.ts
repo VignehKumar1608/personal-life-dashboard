@@ -16,6 +16,9 @@ const schema = z.object({
   /** Enables the AI debt advisor. Without it only the deterministic comparison works. */
   ANTHROPIC_API_KEY: z.string().optional(),
   ADVISOR_MODEL: z.string().default("claude-sonnet-5-5"),
+  /** Where encrypted documents are stored. Back this folder up together with DATA_ENCRYPTION_KEY. */
+  DOCUMENT_STORAGE_DIR: z.string().default("./data/documents"),
+  MAX_UPLOAD_MB: z.coerce.number().default(25),
   /** Seconds between scheduler runs. 0 disables the scheduler (tests). */
   SCHEDULER_INTERVAL_SECONDS: z.coerce.number().default(60),
 });

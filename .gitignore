@@ -7,3 +7,6 @@ coverage
 *.private.test.ts
 .next
 *.tsbuildinfo
+
+# Uploaded documents (encrypted) and local data
+data/

@@ -20,6 +20,20 @@ export class FieldCipher {
     const body = Buffer.concat([c.update(plain, "utf8"), c.final()]);
     return Buffer.concat([Buffer.from([1]), iv, c.getAuthTag(), body]);
   }
+  /** Same format for whole files. */
+  encryptBytes(plain: Buffer): Buffer {
+    const iv = randomBytes(12);
+    const c = createCipheriv("aes-256-gcm", this.key, iv);
+    const body = Buffer.concat([c.update(plain), c.final()]);
+    return Buffer.concat([Buffer.from([1]), iv, c.getAuthTag(), body]);
+  }
+  decryptBytes(blob: Uint8Array): Buffer {
+    const b = Buffer.from(blob);
+    if (b[0] !== 1) throw new Error("Unknown ciphertext version");
+    const d = createDecipheriv("aes-256-gcm", this.key, b.subarray(1, 13));
+    d.setAuthTag(b.subarray(13, 29));
+    return Buffer.concat([d.update(b.subarray(29)), d.final()]);
+  }
   decrypt(blob: Uint8Array | null | undefined): string | null {
     if (!blob) return null;
     const b = Buffer.from(blob);

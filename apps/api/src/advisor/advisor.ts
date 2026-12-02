@@ -98,3 +98,8 @@ export async function askAdvisor(opts: { client: LlmClient; model: string; quest
   }
   throw new AdvisorUnavailable("The advisor did not produce a recommendation. Try rephrasing the question.");
 }
+
+/** The real client when a key is configured, otherwise null. */
+export function makeLlm(env: { ANTHROPIC_API_KEY?: string }): LlmClient | null {
+  return env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }) : null;
+}
