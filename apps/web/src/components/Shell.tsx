@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/construction", label: "Construction" },
   { href: "/documents", label: "Documents" },
   { href: "/health", label: "Health" },
+  { href: "/career", label: "Career" },
   { href: "/insurance", label: "Insurance" },
   { href: "/tasks", label: "Tasks" },
   { href: "/calendar", label: "Calendar" },
