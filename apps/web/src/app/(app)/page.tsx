@@ -21,6 +21,7 @@ interface Summary {
     projectedCompletion: string | null; delayDays: number | null; alerts: { severity: string; message: string }[]; alertCount: number;
     nextPayments: { id: string; name: string; amount: number; dueDate: string }[];
   };
+  savings: { totalValue: number; gain: number; staleCount: number; goals: { id: string; name: string; progressPct: number; status: string }[] };
   tasks: { open: number; overdue: number; next: { id: string; title: string; dueDate: string | null; overdue: boolean }[] };
   renewals: { id: string; name: string; category: string; renewalDate: string; premiumAmount: number | null }[];
 }
@@ -187,6 +188,21 @@ export default function HomePage() {
           <ul className="list">
             {s.tasks.next.map((t) => <li key={t.id}><span>{t.title}</span><span className={`small ${t.overdue ? "bad" : "muted"}`}>{t.dueDate ? formatDate(t.dueDate) : "No date"}</span></li>)}
           </ul>
+        </div>
+      )}
+      {(s.savings.totalValue > 0 || s.savings.goals.length > 0) && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h2 style={{ margin: 0 }}>Savings and investments</h2>
+            <Link href="/savings">{rupeesShort(s.savings.totalValue)} held</Link>
+          </div>
+          {s.savings.staleCount > 0 && <p className="muted small">{s.savings.staleCount} value{s.savings.staleCount === 1 ? " is" : "s are"} out of date.</p>}
+          {s.savings.goals.map((g) => (
+            <div key={g.id} style={{ marginTop: 8 }}>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>{g.name}</span><span className="muted small">{g.progressPct}%</span></div>
+              <div style={{ height: 8, background: "var(--surface-2)", borderRadius: 4, overflow: "hidden" }}><div style={{ width: `${g.progressPct}%`, height: "100%", background: g.status === "behind" ? "var(--warn)" : "var(--accent)" }} /></div>
+            </div>
+          ))}
         </div>
       )}
     </>
