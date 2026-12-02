@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/documents", label: "Documents" },
   { href: "/health", label: "Health" },
   { href: "/career", label: "Career" },
+  { href: "/knowledge", label: "Knowledge" },
   { href: "/insurance", label: "Insurance" },
   { href: "/tasks", label: "Tasks" },
   { href: "/calendar", label: "Calendar" },

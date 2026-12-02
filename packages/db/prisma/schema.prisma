@@ -875,3 +875,22 @@ model JobApplication {
 
   @@index([stage])
 }
+
+// ---------- Knowledge base ----------
+
+/// A personal note. Normal notes are searchable by title, text and tags. A locked note keeps its text
+/// encrypted (bodyEnc) and is searchable by title and tags only.
+model KnowledgeNote {
+  id        String    @id @default(uuid())
+  title     String
+  body      String    @default("")
+  bodyEnc   Bytes?
+  locked    Boolean   @default(false)
+  tags      String[]
+  pinned    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  @@index([pinned, updatedAt])
+}
