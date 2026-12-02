@@ -130,6 +130,16 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
       };
     })() : null;
 
+    // ---- Tasks ----
+    const openTasks = await ctx.prisma.task.findMany({
+      where: { deletedAt: null, status: "OPEN" }, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { priority: "asc" }], take: 100,
+    });
+    const tasks = {
+      open: openTasks.length,
+      overdue: openTasks.filter((t) => t.dueDate && fromDate(t.dueDate)! < today).length,
+      next: openTasks.slice(0, 5).map((t) => ({ id: t.id, title: t.title, dueDate: fromDate(t.dueDate), priority: t.priority, overdue: !!t.dueDate && fromDate(t.dueDate)! < today })),
+    };
+
     // ---- Upcoming ----
     const seen = new Set<string>();
     const upcoming = occurrences.filter((o) => {
@@ -165,6 +175,7 @@ export async function dashboardRoutes(app: FastifyInstance, ctx: Ctx) {
         endMonth: addMonths(month, PROJECTION_MONTHS - 1),
       },
       construction,
+      tasks,
       upcoming,
       pendingPayments: pendingPayments.map((p) => ({
         id: p.id, debtId: p.debtId, debtName: p.debt.name, amount: Number(p.amount), dueDate: fromDate(p.dueDate),

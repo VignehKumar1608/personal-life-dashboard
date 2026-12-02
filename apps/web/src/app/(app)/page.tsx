@@ -21,6 +21,7 @@ interface Summary {
     projectedCompletion: string | null; delayDays: number | null; alerts: { severity: string; message: string }[]; alertCount: number;
     nextPayments: { id: string; name: string; amount: number; dueDate: string }[];
   };
+  tasks: { open: number; overdue: number; next: { id: string; title: string; dueDate: string | null; overdue: boolean }[] };
   renewals: { id: string; name: string; category: string; renewalDate: string; premiumAmount: number | null }[];
 }
 
@@ -175,6 +176,17 @@ export default function HomePage() {
               {s.construction.nextPayments.map((m) => <li key={m.id}><span>{m.name}<br /><span className="muted small">Due {formatDate(m.dueDate)}</span></span><span className="num">{rupees(m.amount)}</span></li>)}
             </ul>
           )}
+        </div>
+      )}
+      {s.tasks.open > 0 && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <h2 style={{ margin: 0 }}>Tasks</h2>
+            <Link href="/tasks">{s.tasks.open} open{s.tasks.overdue > 0 ? `, ${s.tasks.overdue} overdue` : ""}</Link>
+          </div>
+          <ul className="list">
+            {s.tasks.next.map((t) => <li key={t.id}><span>{t.title}</span><span className={`small ${t.overdue ? "bad" : "muted"}`}>{t.dueDate ? formatDate(t.dueDate) : "No date"}</span></li>)}
+          </ul>
         </div>
       )}
     </>
