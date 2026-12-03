@@ -1,14 +1,28 @@
 "use client";
 import { useState } from "react";
 import { MoneyInput } from "@/components/MoneyInput";
-import { api } from "@/lib/api";
-import type { Overview } from "@/lib/construction";
-import { parseRupees, rupees } from "@/lib/format";
+import { api, useApi } from "@/lib/api";
+import type { ExpenseRow, Overview } from "@/lib/construction";
+import { formatDate, parseRupees, rupees } from "@/lib/format";
 import { useSubmit } from "@/lib/useSubmit";
 
 export function BudgetTab({ o, reload }: { o: Overview; reload: () => Promise<void> }) {
   const { error, setError, submit } = useSubmit(reload);
   const [editing, setEditing] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const expenses = useApi<ExpenseRow[]>(`/construction/projects/${o.project.id}/expenses`);
+  const byCat = (id: string) => (expenses.data ?? []).filter((x) => x.categoryId === id);
+  const over = o.categories.filter((c) => c.overrun > 0).sort((a, b) => b.overrun - a.overrun);
+  const spendList = (id: string) => (
+    <ul className="list" style={{ margin: "6px 0 0" }}>
+      {byCat(id).map((x) => (
+        <li key={x.id}>
+          <span><span className="num">{rupees(x.amount)}</span> <span className="muted small">{formatDate(x.date)}{x.status !== "PAID" ? " · billed, not paid" : ""}{x.invoiceNumber ? ` · #${x.invoiceNumber}` : ""}{x.notes ? ` · ${x.notes}` : ""}</span></span>
+        </li>
+      ))}
+      {byCat(id).length === 0 && <li className="muted small">Nothing recorded yet.</li>}
+    </ul>
+  );
 
   const save = (id: string) => async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -38,6 +52,20 @@ export function BudgetTab({ o, reload }: { o: Overview; reload: () => Promise<vo
   return (
     <>
       <div className="card">
+        <h2>Over budget</h2>
+        {over.length === 0 ? <p className="muted">Nothing is over budget so far.</p> : (
+          <>
+            <p>You are <strong className="bad">{rupees(o.totals.overrun)}</strong> over budget on {over.length} {over.length === 1 ? "item" : "items"}. Here is where the extra money went.</p>
+            {over.map((c) => (
+              <div key={c.id} style={{ marginTop: 10 }}>
+                <strong>{c.name}</strong> <span className="muted small">budget {rupees(c.budget)}, spent {rupees(c.used)}</span> <span className="pill bad">Over by {rupees(c.overrun)}</span>
+                {spendList(c.id)}
+              </div>
+            ))}
+          </>
+        )}
+      </div>
+      <div className="card" style={{ marginTop: 16 }}>
         <h2>Budget by category</h2>
         <p className="muted small">Budget is the revised amount if you set one, otherwise the approved amount. Used = paid + billed but unpaid.</p>
         {error && <div className="error" role="alert">{error}</div>}
@@ -59,7 +87,11 @@ export function BudgetTab({ o, reload }: { o: Overview; reload: () => Promise<vo
                 </tr>
               ) : (
                 <tr key={c.id}>
-                  <td>{c.name}{c.overrun > 0 && <> <span className="pill bad">Over by {rupees(c.overrun)}</span></>}</td>
+                  <td>
+                    <button className="link" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>{c.name}</button>
+                    {c.overrun > 0 && <> <span className="pill bad">Over by {rupees(c.overrun)}</span></>}
+                    {open === c.id && spendList(c.id)}
+                  </td>
                   <td className="num">{rupees(c.approved)}</td>
                   <td className="num">{c.revised != null ? rupees(c.revised) : "—"}</td>
                   <td className="num">{rupees(c.paid)}</td>
@@ -74,10 +106,11 @@ export function BudgetTab({ o, reload }: { o: Overview; reload: () => Promise<vo
         </div>
       </div>
       <div className="card" style={{ marginTop: 16 }}>
-        <h2>Add a category</h2>
+        <h2>Add a budget item</h2>
+        <p className="muted small">For example Tiles, Septic tank, Lights or Shed. Set an amount now or leave it at 0 for unplanned work, then record what you spend under it.</p>
         <form className="stack" onSubmit={submit({ money: ["approved"], text: ["name"] }, `/construction/projects/${o.project.id}/categories`, { tweak: (b) => { b.approved ??= 0; } })}>
           <div className="fields"><label>Name<input name="name" required /></label><MoneyInput name="approved" label="Approved amount" /></div>
-          <div><button className="primary">Add category</button></div>
+          <div><button className="primary">Add budget item</button></div>
         </form>
       </div>
     </>
