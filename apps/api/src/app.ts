@@ -59,7 +59,11 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   };
   ctx.files = new FileStore(opts.env.DOCUMENT_STORAGE_DIR, (b) => ctx.cipher.encryptBytes(b), (b) => ctx.cipher.decryptBytes(b));
   const notifier = opts.notifier ?? new CompositeNotifier({ web: new WebPushNotifier(opts.env), android: opts.env.FCM_SERVICE_ACCOUNT_FILE ? FcmNotifier.fromFile(opts.env.FCM_SERVICE_ACCOUNT_FILE) : undefined });
-  const app = Fastify({ logger: false, bodyLimit: 1_000_000 });
+  // Request lines (method, path, status, time) go to the host log so a failed upload can be traced. Secrets are redacted; off under tests.
+  const app = Fastify({
+    logger: process.env.NODE_ENV === "test" ? false : { level: process.env.LOG_LEVEL ?? "info", redact: ["req.headers.authorization", "req.headers.cookie", "res.headers[\"set-cookie\"]"] },
+    bodyLimit: 1_000_000,
+  });
   await app.register(cookie);
 
   // Same-origin web app only: reject cross-site requests that carry the cookie.
