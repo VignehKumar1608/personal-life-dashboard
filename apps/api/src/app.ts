@@ -59,8 +59,11 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
     files: undefined as unknown as FileStore,
   };
   const e = opts.env;
-  const backend = e.S3_ENDPOINT && e.S3_BUCKET && e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY
-    ? new S3Backend({ endpoint: e.S3_ENDPOINT, bucket: e.S3_BUCKET, accessKeyId: e.S3_ACCESS_KEY_ID, secretAccessKey: e.S3_SECRET_ACCESS_KEY, region: e.S3_REGION })
+  // Pasted values often carry spaces, line breaks or quotes; none belong in a key.
+  const clean = (v?: string) => v?.trim().replace(/^["']+|["']+$/g, "").trim();
+  const s3 = { endpoint: clean(e.S3_ENDPOINT), bucket: clean(e.S3_BUCKET), accessKeyId: clean(e.S3_ACCESS_KEY_ID), secretAccessKey: clean(e.S3_SECRET_ACCESS_KEY), region: clean(e.S3_REGION) ?? "auto" };
+  const backend = s3.endpoint && s3.bucket && s3.accessKeyId && s3.secretAccessKey
+    ? new S3Backend({ endpoint: s3.endpoint, bucket: s3.bucket, accessKeyId: s3.accessKeyId, secretAccessKey: s3.secretAccessKey, region: s3.region })
     : new DiskBackend(e.DOCUMENT_STORAGE_DIR);
   ctx.files = new FileStore(backend, (b) => ctx.cipher.encryptBytes(b), (b) => ctx.cipher.decryptBytes(b));
   const notifier = opts.notifier ?? new CompositeNotifier({ web: new WebPushNotifier(opts.env), android: opts.env.FCM_SERVICE_ACCOUNT_JSON ? FcmNotifier.fromJson(opts.env.FCM_SERVICE_ACCOUNT_JSON) : opts.env.FCM_SERVICE_ACCOUNT_FILE ? FcmNotifier.fromFile(opts.env.FCM_SERVICE_ACCOUNT_FILE) : undefined });
