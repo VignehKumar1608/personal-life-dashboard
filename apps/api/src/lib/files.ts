@@ -44,10 +44,17 @@ export function cleanFileName(name: string): string {
   return cleaned || "file";
 }
 
-/** Encrypted files on disk. Keys are random, never derived from names. */
-export class FileStore {
+/** Where the encrypted bytes live. Keys are random paths such as "ab/ab12….bin". */
+export interface BlobBackend {
+  put(key: string, data: Buffer): Promise<void>;
+  get(key: string): Promise<Buffer>;
+  remove(key: string): Promise<void>;
+}
+
+/** Plain folder on disk (local use and tests). */
+export class DiskBackend implements BlobBackend {
   private readonly root: string;
-  constructor(root: string, private readonly encrypt: (b: Buffer) => Buffer, private readonly decrypt: (b: Buffer) => Buffer) {
+  constructor(root: string) {
     this.root = resolve(root);
   }
   private path(key: string): string {
@@ -55,18 +62,32 @@ export class FileStore {
     if (!p.startsWith(this.root + sep)) throw new Error("Bad storage key");
     return p;
   }
-  async put(data: Buffer): Promise<string> {
-    const id = randomUUID();
-    const key = `${id.slice(0, 2)}/${id}.bin`;
+  async put(key: string, data: Buffer): Promise<void> {
     const p = this.path(key);
     await mkdir(dirname(p), { recursive: true });
-    await writeFile(p, this.encrypt(data), { mode: 0o600 });
-    return key;
+    await writeFile(p, data, { mode: 0o600 });
   }
   async get(key: string): Promise<Buffer> {
-    return this.decrypt(await readFile(this.path(key)));
+    return readFile(this.path(key));
   }
   async remove(key: string): Promise<void> {
     await rm(this.path(key), { force: true });
+  }
+}
+
+/** Encrypted files, on disk or in an S3-compatible bucket (Cloudflare R2, Backblaze B2). */
+export class FileStore {
+  constructor(private readonly backend: BlobBackend, private readonly encrypt: (b: Buffer) => Buffer, private readonly decrypt: (b: Buffer) => Buffer) {}
+  async put(data: Buffer): Promise<string> {
+    const id = randomUUID();
+    const key = `${id.slice(0, 2)}/${id}.bin`;
+    await this.backend.put(key, this.encrypt(data));
+    return key;
+  }
+  async get(key: string): Promise<Buffer> {
+    return this.decrypt(await this.backend.get(key));
+  }
+  async remove(key: string): Promise<void> {
+    await this.backend.remove(key);
   }
 }
