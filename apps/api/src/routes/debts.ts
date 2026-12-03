@@ -113,6 +113,8 @@ function split(debt: Debt, p: PaymentIn): { principal: number; interest: number;
   }
   if (p.kind === "PREPAYMENT") return { principal: p.amount - charges, interest: 0, charges };
   if (p.kind === "INTEREST_ONLY") return { principal: 0, interest: p.amount - charges, charges };
+  // An instalment debt with no rate (family or interest-free) has nothing to split: the whole payment repays it.
+  if (debt.annualRatePct === null && debt.repaymentKind === "instalment") return { principal: p.amount - charges, interest: 0, charges };
   if (debt.annualRatePct === null) return { principal: 0, interest: 0, charges: 0 }; // unknown: record amount only
   const interest = Math.min(p.amount - charges, monthlyInterest(Number(debt.outstandingPrincipal), debt.annualRatePct.toNumber()));
   return { principal: p.amount - charges - interest, interest, charges };
