@@ -376,3 +376,4 @@ button:disabled { opacity: 0.6; cursor: default; }
 .debt-card.dark .dc-sub { color: rgba(255,255,255,.6); }
 .debt-card.dark .pill { background: rgba(255,255,255,.14); color: #fff; }
 @media (max-width: 800px) { .debt-top { grid-template-columns: 1fr; } }
+.sub-tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; }
