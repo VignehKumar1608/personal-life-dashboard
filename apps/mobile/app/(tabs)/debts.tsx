@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Body, Card, ErrorText, IconChip, Loading, Muted, PageHead, Pill, Row, Screen, useTheme } from "@/components/ui";
+import { Card, ErrorText, Loading, Muted, PageHead, Row, Screen, T, useTheme } from "@/components/ui";
 import { FormSheet } from "@/components/form";
 import { DEBT_FIELDS, type Debt } from "@/lib/debts";
 import { CATEGORY_LABELS, rupees, rupeesShort } from "@/lib/format";
@@ -22,27 +22,38 @@ export default function Debts() {
     <Screen onRefresh={reload} refreshing={loading}>
       <PageHead title="Debts" subtitle={`${open.length} open · ${rupeesShort(total)} owed`} action={{ label: "Add", onPress: () => setAdding(true) }} />
       {open.length === 0 && <Card><Muted>No debts recorded yet. Tap Add to start.</Muted></Card>}
-      {open.map((d) => {
+      {open.map((d, n) => {
         const pay = d.emiAmount ?? d.interestOnlyAmount;
+        // Cards rotate through the palette like the course cards: dark, lavender, peach, mustard, coral.
+        const look = [
+          { bg: t.bar, fg: "#ffffff", sub: "rgba(255,255,255,0.72)", chip: "rgba(255,255,255,0.18)" },
+          { bg: t.lavender, fg: "#1d1a2b", sub: "rgba(29,26,43,0.7)", chip: "rgba(255,255,255,0.45)" },
+          { bg: t.peach, fg: "#1d1a2b", sub: "rgba(29,26,43,0.7)", chip: "rgba(255,255,255,0.55)" },
+          { bg: t.mustard, fg: "#1d1a2b", sub: "rgba(29,26,43,0.7)", chip: "rgba(255,255,255,0.45)" },
+          { bg: t.coral, fg: "#ffffff", sub: "rgba(255,255,255,0.85)", chip: "rgba(255,255,255,0.25)" },
+        ][n % 5]!;
         return (
-          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`Open ${d.name}`} onPress={() => router.push({ pathname: "/browse/debt", params: { id: d.id } })}>
-            <Card>
-              <Row>
-                <IconChip name="card" tone={d.annualRatePct !== null && d.annualRatePct >= 18 ? "bad" : "cool"} />
-                <View style={{ flex: 1 }}>
-                  <Body style={{ fontWeight: "700" }}>{d.name}</Body>
-                  <Muted>{CATEGORY_LABELS[d.category] ?? d.category}{d.lender ? ` · ${d.lender}` : ""}</Muted>
-                </View>
-                <View style={{ alignItems: "flex-end" }}>
-                  <Body style={{ fontWeight: "700" }}>{rupeesShort(d.outstandingPrincipal)}</Body>
-                  <Ionicons name="chevron-forward" size={16} color={t.muted} />
-                </View>
-              </Row>
-              <Row style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: 8 }}>
-                {d.annualRatePct !== null ? <Pill tone={d.annualRatePct >= 18 ? "bad" : undefined}>{d.annualRatePct}% a year</Pill> : <Pill tone="warn">Rate missing</Pill>}
-                <Muted>{pay ? `${rupees(pay)} a month${d.emiDueDay ? ` · day ${d.emiDueDay}` : ""}` : "Monthly payment not set"}</Muted>
-              </Row>
-            </Card>
+          <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`Open ${d.name}`} onPress={() => router.push({ pathname: "/browse/debt", params: { id: d.id } })}
+            style={{ backgroundColor: look.bg, borderRadius: 32, padding: 20, gap: 8, overflow: "hidden" }}>
+            <Row>
+              <View style={{ backgroundColor: look.chip, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+                <T style={{ color: look.fg, fontSize: 12, fontWeight: "800" }}>{CATEGORY_LABELS[d.category] ?? d.category}</T>
+              </View>
+              {d.annualRatePct !== null
+                ? <T style={{ color: look.fg, fontSize: 12, fontWeight: "800" }}>{d.annualRatePct}% a year</T>
+                : <T style={{ color: look.fg, fontSize: 12, fontWeight: "800" }}>Rate missing</T>}
+            </Row>
+            <T style={{ color: look.fg, fontSize: 20, fontWeight: "800" }} numberOfLines={2}>{d.name}</T>
+            <T style={{ color: look.sub, fontSize: 12, fontWeight: "600" }}>{d.lender ? `${d.lender} · ` : ""}{pay ? `${rupees(pay)} a month${d.emiDueDay ? ` · day ${d.emiDueDay}` : ""}` : "Monthly payment not set"}</T>
+            <Row style={{ alignItems: "flex-end" }}>
+              <View>
+                <T style={{ color: look.sub, fontSize: 12, fontWeight: "700" }}>Owed now</T>
+                <T style={{ color: look.fg, fontSize: 34, fontWeight: "800", letterSpacing: -1 }}>{rupeesShort(d.outstandingPrincipal)}</T>
+              </View>
+              <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: look.fg === "#ffffff" ? "#fffdf6" : t.bar, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="arrow-forward" size={20} color={look.fg === "#ffffff" ? "#1d1a2b" : "#ffffff"} />
+              </View>
+            </Row>
           </Pressable>
         );
       })}

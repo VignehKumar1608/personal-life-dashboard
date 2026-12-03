@@ -1,10 +1,10 @@
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Switch, View } from "react-native";
 import { buildBody, initialValues, todayYmd, type Field, type Values } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
-import { Button, ErrorText, Input, Muted, useTheme } from "./ui";
+import { Button, ErrorText, Input, Muted, T as Text, useTheme } from "./ui";
 
 function Chips({ options, value, onChange }: { options: [string, string][]; value: string; onChange: (v: string) => void }) {
   const t = useTheme();
@@ -14,8 +14,8 @@ function Chips({ options, value, onChange }: { options: [string, string][]; valu
         const on = v === value;
         return (
           <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(v)}
-            style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? t.accent : t.line, backgroundColor: on ? t.accent : "transparent", paddingHorizontal: 14, paddingVertical: 8 }}>
-            <Text style={{ color: on ? t.onAccent : t.text, fontSize: 14, fontWeight: on ? "700" : "500" }}>{l}</Text>
+            style={{ borderRadius: 999, borderWidth: 1.5, borderColor: on ? t.ink : t.line, backgroundColor: on ? t.ink : "transparent", paddingHorizontal: 14, paddingVertical: 8 }}>
+            <Text style={{ color: on ? t.onInk : t.text, fontSize: 14, fontWeight: on ? "800" : "600" }}>{l}</Text>
           </Pressable>
         );
       })}
@@ -106,9 +106,9 @@ export function FormSheet({ visible, title, fields, record, submitLabel = "Save"
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} transparent>
       <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ maxHeight: "92%" }}>
-          <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 16, maxHeight: "100%" }}>
+          <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingTop: 16, maxHeight: "100%" }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 8 }}>
-              <Text accessibilityRole="header" style={{ color: t.text, fontSize: 20, fontWeight: "700" }}>{title}</Text>
+              <Text accessibilityRole="header" style={{ color: t.text, fontSize: 22, fontWeight: "800" }}>{title}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={10}><Ionicons name="close" size={24} color={t.text} /></Pressable>
             </View>
             <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 14, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">

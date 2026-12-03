@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
-import { Button, ErrorText, Muted, useTheme } from "@/components/ui";
+import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from "react-native";
+import { Button, ErrorText, fam, Muted, T as Text, useTheme } from "@/components/ui";
 import { ApiError, createClient, normaliseServerUrl } from "@/lib/client";
 import { useSession } from "@/lib/session";
 
@@ -32,7 +32,7 @@ export default function Login() {
     }
   };
 
-  const input = [s.input, { color: t.text, borderColor: t.line, backgroundColor: t.card }];
+  const input = [s.input, { color: t.text, borderColor: t.line, backgroundColor: t.card, fontFamily: fam(600), borderRadius: 16 }];
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={[s.wrap, { backgroundColor: t.bg }]}>
       <Text style={[s.title, { color: t.text }]}>Life Dashboard</Text>
