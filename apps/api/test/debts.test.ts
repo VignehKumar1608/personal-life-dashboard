@@ -33,6 +33,14 @@ describe("debts", () => {
     expect(r.body.annualRatePct).toBeNull();
   });
 
+  it("counts a payment on an interest-free instalment debt as principal", async () => {
+    const { body: d } = await t.call("POST", "/debts", { name: "Marriage debt", category: "FAMILY_BORROWING", outstandingPrincipal: 2_700_000, repaymentKind: "instalment", emiAmount: 900_000 });
+    const p = await t.call("POST", `/debts/${d.id}/payments`, { kind: "EMI", paidDate: "2026-12-03", amount: 900_000 });
+    expect(p.status).toBe(201);
+    expect(p.body.principal).toBe(900_000);
+    expect(((await t.call("GET", `/debts/${d.id}`)).body as { outstandingPrincipal: number }).outstandingPrincipal).toBe(1_800_000);
+  });
+
   it("rejects invalid input", async () => {
     expect((await t.call("POST", "/debts", { ...loan, outstandingPrincipal: -1 })).status).toBe(400);
     expect((await t.call("POST", "/debts", { ...loan, outstandingPrincipal: 10.5 })).status).toBe(400);
