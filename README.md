@@ -54,7 +54,7 @@ Personal figures never go in this repo. Tests use made-up sample data; files nam
 
 ## Android app (`apps/mobile`)
 
-Expo (React Native) app: sign in, overview, debts, reminders with Done / Tomorrow / Skip, and push notifications. The More tab opens tasks (add and complete), savings and holdings, health (appointments, medicines, latest readings), career, knowledge search and the assistant. Creating and editing records beyond tasks is done on the web. It talks to the same API with a bearer token kept in the phone's secure storage (`POST /auth/login` with `"client": "mobile"`), and only to an `https://` server address.
+Expo (React Native) app: sign in, overview, debts, reminders with Done / Tomorrow / Skip, and push notifications. The More tab opens tasks (add and complete), savings and holdings, health (appointments, medicines, latest readings), career, knowledge search and the assistant. Creating and editing records beyond tasks is done on the web. It talks to the same API with a bearer token kept in the phone's secure storage (`POST /auth/login` with `"client": "mobile"`), and only to an `https://` server address. The Firebase file is optional for a first try: `app.config.js` leaves it out when `google-services.json` is missing, so `npx expo start` works in Expo Go before push is set up.
 
 It is outside the pnpm workspace (Metro needs a flat install) and has its own CI job:
 
