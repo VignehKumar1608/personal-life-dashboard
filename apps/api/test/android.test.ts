@@ -34,6 +34,21 @@ async function google(fcm: (hit: Hit) => { status: number; json: unknown }) {
 const phone: PushDevice = { id: "d1", platform: "android", pushToken: "fcm-token-aaaaaaaaaaaaaaaaaaaa", subscription: null };
 const payload = { title: "Loan due", body: "Due tomorrow", url: "/debts", tag: "r1:2027-01-11" };
 
+describe("FCM notifier from pasted JSON", () => {
+  it("accepts the key as text, including line breaks pasted as backslash-n", async () => {
+    const g = await google(() => ({ status: 200, json: { name: "ok" } }));
+    const account = { project_id: "demo-project", client_email: "svc@demo.iam.example", private_key: privateKey.replace(/\n/g, "\\n"), token_uri: "" };
+    // Point it at the local stand-in: the same account as the helper, with the key mangled the way a settings page would.
+    const base = `http://localhost:${(server!.address() as { port: number }).port}`;
+    const n = FcmNotifier.fromJson(JSON.stringify({ ...account, token_uri: `${base}/token` }), { fcmBase: base });
+    expect(await n.send(phone, payload)).toEqual({ ok: true });
+  });
+  it("rejects text that is not a service account key", () => {
+    expect(() => FcmNotifier.fromJson("not json")).toThrow(/valid JSON/);
+    expect(() => FcmNotifier.fromJson("{}")).toThrow(/service account/);
+  });
+});
+
 describe("FCM notifier", () => {
   it("signs in to Google once and sends a high-priority message", async () => {
     const g = await google(() => ({ status: 200, json: { name: "projects/demo-project/messages/1" } }));

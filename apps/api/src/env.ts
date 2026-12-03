@@ -13,6 +13,8 @@ const schema = z.object({
   VAPID_SUBJECT: z.string().default("mailto:owner@localhost"),
   /** Android push (Firebase Cloud Messaging). Path to a Firebase service-account JSON file; keep it out of the repo. */
   FCM_SERVICE_ACCOUNT_FILE: z.string().optional(),
+  /** The same Firebase service-account key pasted as JSON text, for hosts with no file storage (Render free). */
+  FCM_SERVICE_ACCOUNT_JSON: z.string().optional(),
   /**
    * AI features (advisor, assistant, document reader). Without a model only the deterministic parts work.
    * Option 1: any server speaking the OpenAI chat-completions protocol with tool calling (llama.cpp, vLLM, LocalAI,
