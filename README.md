@@ -63,7 +63,7 @@ cd apps/mobile && npm ci && npm run typecheck && npm test && npm run bundle
 ```
 
 **Turning on push (one-time, needs your Firebase account)**
-1. In the Firebase console create a project and add an Android app with package name `app.lifedashboard.private`. Download `google-services.json` into `apps/mobile/` (git-ignored).
+1. In the Firebase console create a project and add an Android app with package name `app.lifedashboard.personal`. Download `google-services.json` into `apps/mobile/` (git-ignored).
 2. Project settings, Service accounts, generate a private key. Save it on the server, outside the repo, and set `FCM_SERVICE_ACCOUNT_FILE` to its path in the API's environment.
 3. Build the app: `cd apps/mobile && npx expo prebuild --platform android && cd android && ./gradlew assembleRelease` (or EAS Build), and install the APK.
 4. Open the app, sign in, Settings, Turn on notifications, then Send a test.
