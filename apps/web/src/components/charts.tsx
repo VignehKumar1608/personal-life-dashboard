@@ -17,7 +17,7 @@ export function Sparkline({ values, height = 56 }: { values: number[]; height?: 
   );
 }
 
-export const PALETTE = ["#1b6a45", "#2f8f63", "#7cc7a0", "#f5b942", "#ff8a5c", "#8892a6", "#4aa3c9"];
+export const PALETTE = ["#2f5cf6", "#0c0d12", "#9db4ff", "#f5b942", "#ff8a5c", "#8892a6", "#4aa3c9"];
 
 export interface Slice { label: string; value: number }
 
