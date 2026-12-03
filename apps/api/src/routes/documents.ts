@@ -4,7 +4,7 @@ import type { Document, DocumentVersion, Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { audit, HttpError, type Ctx } from "../app.js";
-import { AI_NOT_SET_UP, isLlmServiceError, makeLlm, type LlmClient } from "../advisor/advisor.js";
+import { AI_NOT_SET_UP, isLlmServiceError, llmFailureText, makeLlm, type LlmClient } from "../advisor/advisor.js";
 import { modelName } from "../env.js";
 import { AI_READABLE, extractFromFile, ExtractionFailed, type ExtractionBody } from "../advisor/extract.js";
 import { checkFileContent, cleanFileName, extensionOf, FILE_TYPES } from "../lib/files.js";
@@ -339,7 +339,7 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
       return reply.code(201).send({ id: row.id, status: row.status, createdAt: row.createdAt.toISOString(), ...body });
     } catch (e) {
       if (e instanceof ExtractionFailed) throw new HttpError(502, e.message);
-      if (isLlmServiceError(e)) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
+      if (isLlmServiceError(e)) { req.log.warn({ err: e }, "model call failed"); throw new HttpError(502, llmFailureText(e)); }
       throw e;
     }
   });

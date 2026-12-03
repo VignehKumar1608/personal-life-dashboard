@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { audit, HttpError, type Ctx } from "../app.js";
-import { AI_NOT_SET_UP, isLlmServiceError, makeLlm, type LlmClient } from "../advisor/advisor.js";
+import { AI_NOT_SET_UP, isLlmServiceError, llmFailureText, makeLlm, type LlmClient } from "../advisor/advisor.js";
 import { modelName } from "../env.js";
 import { askAssistant, AssistantUnavailable } from "../assistant/assistant.js";
 import { toJson } from "../lib/serialize.js";
@@ -23,7 +23,7 @@ export async function assistantRoutes(app: FastifyInstance, ctx: Ctx, opts: { cl
       return reply.code(201).send(toJson(row));
     } catch (err) {
       if (err instanceof AssistantUnavailable) throw new HttpError(502, err.message);
-      if (isLlmServiceError(err)) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
+      if (isLlmServiceError(err)) { req.log.warn({ err: err }, "model call failed"); throw new HttpError(502, llmFailureText(err)); }
       throw err;
     }
   });

@@ -125,7 +125,17 @@ describe("running the app on an open model server", () => {
     await t.login();
     const res = await t.call("POST", "/assistant/ask", { question: "What is due?" });
     expect(res.status).toBe(502);
-    expect(res.body.error).toContain("could not be reached");
+    expect(res.body.error).toContain("did not give an answer");
+    expect(res.body.error).toContain("500");
+  });
+
+  it("passes on the provider's reason so a wrong key or model can be fixed", async () => {
+    const { url } = await start(() => ({ status: 401, json: { error: { message: "Invalid API Key" } } }));
+    const t = await setup({ env: { LLM_BASE_URL: url, LLM_MODEL: "m" } });
+    await t.login();
+    const res = await t.call("POST", "/assistant/ask", { question: "What is due?" });
+    expect(res.status).toBe(502);
+    expect(res.body.error).toContain("401: Invalid API Key");
   });
 
   it("is off, and says how to turn it on, when nothing is configured", async () => {
