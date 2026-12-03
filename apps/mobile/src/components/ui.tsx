@@ -4,19 +4,19 @@ import { useState } from "react";
 import Svg, { Circle, G, Line, Path, Rect, Defs, LinearGradient as SvgGradient, Stop, Text as SvgText } from "react-native-svg";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type LayoutChangeEvent, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
 
-/** Playful pastel palette: cream paper, coral, teal, mustard and lavender, with a near-black ink for buttons and the tab bar. */
+/** Same palette as the web app: greens on a soft grey-green page, white cards, and a near-black green ink for buttons and the tab bar. */
 export function useTheme() {
   const dark = useColorScheme() === "dark";
   return dark
     ? {
-        bg: "#16141f", card: "#221f31", text: "#f3f0fa", muted: "#a59fba", line: "#35314b", accent: "#4fd1b5", onAccent: "#06201a",
-        ink: "#4fd1b5", onInk: "#06201a", bar: "#0d0c13", bad: "#ff8aa0", badSoft: "#3d1f2a", warn: "#ffcf80", warnSoft: "#3b2d17", good: "#7fe0b8",
-        coral: "#f4678c", mustard: "#f6b73c", lavender: "#a99cf6", peach: "#4a3a3a", teal: "#38a58f", soft: "#2b2840",
+        bg: "#070a09", card: "#121815", text: "#e6efe9", muted: "#92a199", line: "#232c27", accent: "#4fc08a", onAccent: "#06201a",
+        ink: "#4fc08a", onInk: "#06201a", bar: "#0c110e", bad: "#ff8a80", badSoft: "#321a19", warn: "#f0b458", warnSoft: "#2e2414", good: "#4cc38a",
+        coral: "#3da174", mustard: "#f0b458", lavender: "#2c7a58", peach: "#1a221e", teal: "#2c7a58", soft: "#1a221e",
       }
     : {
-        bg: "#fbf4de", card: "#fffdf6", text: "#1d1a2b", muted: "#7c7690", line: "#efe6cd", accent: "#27806f", onAccent: "#ffffff",
-        ink: "#1c1b24", onInk: "#ffffff", bar: "#1c1b24", bad: "#c92c52", badSoft: "#ffe1e6", warn: "#8f5600", warnSoft: "#ffeccb", good: "#1f7a62",
-        coral: "#f0587f", mustard: "#f6b73c", lavender: "#9b8ef0", peach: "#fdd9bd", teal: "#2a8a76", soft: "#f4ecd2",
+        bg: "#dfe4e1", card: "#ffffff", text: "#13201a", muted: "#6a7770", line: "#e3e8e5", accent: "#1b6a45", onAccent: "#ffffff",
+        ink: "#13201a", onInk: "#ffffff", bar: "#13201a", bad: "#c4423a", badSoft: "#fde8e6", warn: "#8f5600", warnSoft: "#fdecc8", good: "#1b7a4b",
+        coral: "#1b6a45", mustard: "#f0b458", lavender: "#c9e6d6", peach: "#e2f1e9", teal: "#2f8f63", soft: "#f1f4f2",
       };
 }
 
@@ -120,11 +120,11 @@ export function Row({ children, style }: { children: React.ReactNode; style?: Vi
 const s = StyleSheet.create({
   // Extra bottom padding keeps the last card clear of the floating tab bar.
   screen: { padding: 18, gap: 14, paddingBottom: 120 },
-  card: { borderRadius: 28, padding: 18, gap: 6, shadowColor: "#b49c55", shadowOpacity: 0.16, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
-  h: { fontSize: 18, fontWeight: "800" },
+  card: { borderRadius: 26, padding: 18, gap: 6, borderWidth: 1, borderColor: "#e3e8e5", shadowColor: "#13201a", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  h: { fontSize: 20, fontWeight: "700" },
   banner: { borderRadius: 20, padding: 14 },
-  hero: { borderRadius: 30, padding: 18, minHeight: 126, flexBasis: "47%", flexGrow: 1, overflow: "hidden" },
-  heroIc: { width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(255,255,255,0.28)", alignItems: "center", justifyContent: "center" },
+  hero: { borderRadius: 26, padding: 18, minHeight: 126, flexBasis: "47%", flexGrow: 1, overflow: "hidden" },
+  heroIc: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.26)", alignItems: "center", justifyContent: "center" },
   deco1: { position: "absolute", right: -26, top: -30, width: 100, height: 100, borderRadius: 50, backgroundColor: "rgba(255,255,255,0.16)" },
   deco2: { position: "absolute", left: -30, bottom: -46, width: 110, height: 110, borderRadius: 55, backgroundColor: "rgba(255,255,255,0.12)" },
   button: { borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 18, paddingVertical: 10, minHeight: 48, alignItems: "center", justifyContent: "center" },
@@ -132,9 +132,9 @@ const s = StyleSheet.create({
 
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 export type Tone = "hot" | "cool" | "teal" | "gold" | "bad";
-const GRAD: Record<Tone, [string, string]> = { hot: ["#f6688d", "#e8446f"], cool: ["#aa9df7", "#7f70e6"], teal: ["#3aa690", "#27806f"], gold: ["#f9c456", "#f0a322"], bad: ["#ee5a7a", "#c92c52"] };
+const GRAD: Record<Tone, [string, string]> = { hot: ["#2f8f63", "#0f4a2e"], cool: ["#4fa97f", "#1b6a45"], teal: ["#5db38a", "#2f8f63"], gold: ["#f9c456", "#f0a322"], bad: ["#e0605a", "#b8372f"] };
 const ON_GRAD: Record<Tone, string> = { hot: "#ffffff", cool: "#ffffff", teal: "#ffffff", gold: "#2b2008", bad: "#ffffff" };
-const SOFT: Record<Tone, [string, string]> = { hot: ["#ffe0e8", "#e8446f"], cool: ["#e8e4ff", "#6a5bd6"], teal: ["#d8f2ea", "#1f7a68"], gold: ["#fff0cf", "#b87400"], bad: ["#ffe1e6", "#c92c52"] };
+const SOFT: Record<Tone, [string, string]> = { hot: ["#e2f1e9", "#1b6a45"], cool: ["#e8f1ec", "#2f6f55"], teal: ["#d9f1e8", "#12875f"], gold: ["#fdecc8", "#b3740a"], bad: ["#fde8e6", "#c4423a"] };
 
 /** Big coloured stat card: soft round shapes, an icon in a circle and a heavy numeral. */
 export function Hero({ tone, icon, label, value, sub }: { tone: Tone; icon: IconName; label: string; value: string; sub?: string }) {
@@ -163,7 +163,7 @@ export function CardTitle({ icon, tone, children }: { icon: IconName; tone?: Ton
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}><IconChip name={icon} tone={tone} /><H>{children}</H></View>;
 }
 
-export const PALETTE = ["#f0587f", "#2a8a76", "#f6b73c", "#9b8ef0", "#fdb48a", "#7c7690", "#4aa3c9"];
+export const PALETTE = ["#1b6a45", "#7cc7a0", "#f0b458", "#2f8f63", "#a8d8bf", "#92a199", "#e0605a"];
 
 export function Donut({ slices, centre, caption }: { slices: { label: string; value: number }[]; centre: string; caption: string }) {
   const t = useTheme();
@@ -284,8 +284,8 @@ export function Greeting({ name, date, onDark }: { name: string; date: string; o
   const fg = onDark ? "#fff" : t.text;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.mustard, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "rgba(255,255,255,0.7)" }}>
-        <T style={{ color: "#2b2008", fontWeight: "800", fontSize: 18 }}>{(name.trim()[0] ?? "H").toUpperCase()}</T>
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "rgba(255,255,255,0.7)" }}>
+        <T style={{ color: "#0f2a1c", fontWeight: "800", fontSize: 18 }}>{(name.trim()[0] ?? "H").toUpperCase()}</T>
       </View>
       <View style={{ flex: 1 }}>
         <T style={{ color: fg, fontSize: 20, fontWeight: "800" }}>Hi, {name}</T>
@@ -386,6 +386,64 @@ export function LineChart({ points, format }: { points: { label: string; value: 
           ) : null)}
         </Svg>
       )}
+    </Pressable>
+  );
+}
+
+/** The reference's top row: "Good morning, Name!" with a bell and the avatar on the right. */
+export function TopBar({ name, onBell }: { name: string; onBell?: () => void }) {
+  const t = useTheme();
+  const h = new Date().getHours();
+  const hello = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+      <T accessibilityRole="header" style={{ color: t.text, fontSize: 26, fontWeight: "700", flex: 1, lineHeight: 32 }}>{hello},{"\n"}{name}!</T>
+      <Pressable accessibilityRole="button" accessibilityLabel="Reminders" onPress={onBell} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: t.line }}>
+        <Ionicons name="notifications-outline" size={21} color={t.text} />
+      </Pressable>
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center" }}>
+        <T style={{ color: "#0f2a1c", fontWeight: "800", fontSize: 18 }}>{(name.trim()[0] ?? "V").toUpperCase()}</T>
+      </View>
+    </View>
+  );
+}
+
+/** Full-width dark pill with a plus, like "Create new task" in the reference. */
+export function AddPill({ title, onPress }: { title: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
+      style={({ pressed }) => ({ backgroundColor: t.ink, borderRadius: 999, minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, opacity: pressed ? 0.88 : 1 })}>
+      <Ionicons name="add" size={20} color={t.onInk} /><T style={{ color: t.onInk, fontWeight: "700", fontSize: 16 }}>{title}</T>
+    </Pressable>
+  );
+}
+
+/** Section title with a "See all" link, like "Tasks overview" in the reference. */
+export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 2 }}>
+      <T accessibilityRole="header" style={{ color: t.text, fontSize: 22, fontWeight: "700" }}>{title}</T>
+      {action ? <Pressable onPress={onAction} hitSlop={8}><T style={{ color: t.accent, fontWeight: "700", fontSize: 14, textDecorationLine: "underline" }}>{action}</T></Pressable> : null}
+    </View>
+  );
+}
+
+/** Small square tile with an arrow chip, a big number and a label: the reference's "Unfulfilled / Team tasks". */
+export function Tile({ label, value, sub, tint, onPress }: { label: string; value: string; sub?: string; tint?: "mint" | "white"; onPress?: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined}
+      style={{ flex: 1, minHeight: 124, borderRadius: 24, padding: 14, justifyContent: "space-between", backgroundColor: tint === "mint" ? t.lavender : t.card, borderWidth: 1, borderColor: t.line }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
+        <T style={{ color: t.muted, fontSize: 13, fontWeight: "600", flex: 1 }} numberOfLines={2}>{label}</T>
+        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-up-outline" size={14} color="#0f2a1c" style={{ transform: [{ rotate: "45deg" }] }} /></View>
+      </View>
+      <View>
+        <T style={{ color: t.text, fontSize: 26, fontWeight: "700" }} adjustsFontSizeToFit numberOfLines={1}>{value}</T>
+        {sub ? <T style={{ color: t.muted, fontSize: 12, fontWeight: "600" }}>{sub}</T> : null}
+      </View>
     </Pressable>
   );
 }
