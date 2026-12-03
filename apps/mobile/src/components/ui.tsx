@@ -203,3 +203,47 @@ export function Ring({ pct, size = 44 }: { pct: number; size?: number }) {
     </Svg>
   );
 }
+
+export function Pill({ children, tone }: { children: React.ReactNode; tone?: "bad" | "warn" | "good" }) {
+  const t = useTheme();
+  const bg = tone === "bad" ? t.badSoft : tone === "warn" ? t.warnSoft : tone === "good" ? "#e0f1e7" : t.line;
+  const fg = tone === "bad" ? t.bad : tone === "warn" ? t.warn : tone === "good" ? "#1b7a4b" : t.muted;
+  return <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2, alignSelf: "flex-start" }}><Text style={{ color: fg, fontSize: 12, fontWeight: "600" }}>{children}</Text></View>;
+}
+
+/** Small text action ("Edit", "Delete") for a card's footer. */
+export function LinkButton({ title, onPress, tone }: { title: string; onPress: () => void; tone?: "bad" }) {
+  const t = useTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 6, paddingHorizontal: 4 })}>
+      <Text style={{ color: tone === "bad" ? t.bad : t.accent, fontWeight: "600", fontSize: 14 }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** Page header with an optional primary action, like the web pages. */
+export function PageHead({ title, subtitle, action }: { title: string; subtitle?: string; action?: { label: string; onPress: () => void } }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+      <View style={{ flex: 1 }}>
+        <Text accessibilityRole="header" style={{ color: t.text, fontSize: 26, fontWeight: "700", letterSpacing: -0.4 }}>{title}</Text>
+        {subtitle ? <Muted>{subtitle}</Muted> : null}
+      </View>
+      {action ? <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={({ pressed }) => ({ backgroundColor: t.accent, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 6, opacity: pressed ? 0.85 : 1 })}>
+        <Ionicons name="add" size={18} color={t.onAccent} /><Text style={{ color: t.onAccent, fontWeight: "700" }}>{action.label}</Text>
+      </Pressable> : null}
+    </View>
+  );
+}
+
+/** Label and value on one line, for detail cards. */
+export function KV({ label, value }: { label: string; value: React.ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 4 }}>
+      <Text style={{ color: t.muted, fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: t.text, fontSize: 14, fontWeight: "600", flexShrink: 1, textAlign: "right" }}>{value}</Text>
+    </View>
+  );
+}
