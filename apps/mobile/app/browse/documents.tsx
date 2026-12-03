@@ -7,11 +7,12 @@ import { Body, Card, ErrorText, Input, LinkButton, Muted, PageHead, Pill, Row, S
 import { useActions } from "@/lib/actions";
 import { formatDate } from "@/lib/format";
 import { DOC_CATEGORIES, DOC_FIELDS, DOC_LABEL } from "@/lib/modules";
+import { downloadToCache, shareFile, viewFile } from "@/lib/files";
 import { useApi, useSession } from "@/lib/session";
 
 interface Doc {
   id: string; title: string; category: string; description: string | null; relatedPerson: string | null; tags: string[]; expiryDate: string | null;
-  current: { fileName: string; sizeBytes: number } | null; contentMatch: string | null;
+  current: { version: number; fileName: string; mimeType: string; sizeBytes: number } | null; contentMatch: string | null;
 }
 type Sheet = { kind: "edit"; rec: Doc } | { kind: "upload"; file: DocumentPicker.DocumentPickerAsset } | null;
 
@@ -20,7 +21,8 @@ const daysTo = (iso: string) => Math.round((new Date(`${iso.slice(0, 10)}T00:00:
 
 export default function Documents() {
   const t = useTheme();
-  const { api } = useSession();
+  const { api, fileAccess } = useSession();
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const qs = [q.trim() && `q=${encodeURIComponent(q.trim())}`, cat && `category=${cat}`].filter(Boolean).join("&");
@@ -44,13 +46,32 @@ export default function Documents() {
     await reload();
   };
 
+  /** Downloads the current version to the phone, then opens it or offers to save it. */
+  const openDoc = async (d: Doc, mode: "view" | "save") => {
+    const acc = fileAccess();
+    if (!d.current || !acc) return;
+    setBusyId(d.id);
+    setError(null);
+    try {
+      const file = await downloadToCache(`${acc.base}/documents/${d.id}/versions/${d.current.version}/file`, acc.token, d.current.fileName);
+      if (mode === "view") {
+        try { await viewFile(file, d.current.mimeType); }
+        catch { await shareFile(file, d.current.mimeType); } // no viewer installed for this type: offer the share sheet instead
+      } else await shareFile(file, d.current.mimeType);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not download the file");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const fileTitle = sheet?.kind === "upload" ? sheet.file.name.replace(/\.[^.]+$/, "") : "";
   const fields = sheet?.kind === "upload" ? DOC_FIELDS.map((f) => (f.key === "title" ? { ...f, defaultValue: fileTitle } : f)) : DOC_FIELDS;
 
   return (
     <Screen onRefresh={reload} refreshing={loading}>
       <Stack.Screen options={{ title: "Documents" }} />
-      <PageHead title="Documents" subtitle="Upload, search and edit details. Open or download files on the web." action={{ label: "Upload", onPress: pick }} />
+      <PageHead title="Documents" subtitle="Upload, search, open, download, edit and delete." action={{ label: "Upload", onPress: pick }} />
       <Input label="Search title, tags or text inside files" value={q} onChangeText={setQ} autoCapitalize="none" returnKeyType="search" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {[["", "All"], ...DOC_CATEGORIES].map(([v, l]) => (
@@ -75,6 +96,10 @@ export default function Documents() {
               {d.expiryDate ? <Pill tone={left !== null && left < 0 ? "bad" : left !== null && left <= 30 ? "warn" : undefined}>{left !== null && left < 0 ? "Expired" : "Expires"} {formatDate(d.expiryDate)}</Pill> : null}
             </Row>
             <Row style={{ justifyContent: "flex-end", gap: 12 }}>
+              {d.current ? (busyId === d.id ? <Muted>Opening…</Muted> : <>
+                <LinkButton title="View" onPress={() => void openDoc(d, "view")} />
+                <LinkButton title="Download" onPress={() => void openDoc(d, "save")} />
+              </>) : null}
               <LinkButton title="Edit" onPress={() => setSheet({ kind: "edit", rec: d })} />
               <LinkButton tone="bad" title="Delete" onPress={() => confirmDelete(d.title, () => run(() => api(`/documents/${d.id}`, { method: "DELETE" })), "The file and its details are removed.")} />
             </Row>

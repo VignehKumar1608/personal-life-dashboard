@@ -10,6 +10,8 @@ interface Session {
   signedIn: boolean;
   serverUrl: string | null;
   api: Api;
+  /** Where to fetch a file from the API, with the session token to send. Null when signed out. */
+  fileAccess: () => { base: string; token: string } | null;
   signIn: (serverUrl: string, token: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -58,7 +60,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     setToken(t);
   }, []);
 
-  const value = useMemo<Session>(() => ({ ready, signedIn: !!token, serverUrl, api, signIn, signOut }), [ready, token, serverUrl, api, signIn, signOut]);
+  const fileAccess = useCallback(() => (urlRef.current && tokenRef.current ? { base: urlRef.current, token: tokenRef.current } : null), []);
+
+  const value = useMemo<Session>(() => ({ ready, signedIn: !!token, serverUrl, api, fileAccess, signIn, signOut }), [ready, token, serverUrl, api, fileAccess, signIn, signOut]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
