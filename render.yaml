@@ -1,0 +1,37 @@
+# Render blueprint for the API (the web app goes on Vercel; see DEPLOY.md).
+# Free plan: the service sleeps when idle, so a free uptime pinger keeps it awake for reminders.
+services:
+  - type: web
+    name: life-dashboard-api
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @pld/db exec prisma generate && pnpm --filter @pld/db exec prisma migrate deploy
+    startCommand: pnpm --filter @pld/api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: COOKIE_SECURE
+        value: "true"
+      # Secrets and addresses are typed into the Render dashboard, never committed.
+      - key: DATABASE_URL
+        sync: false
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_MODEL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
