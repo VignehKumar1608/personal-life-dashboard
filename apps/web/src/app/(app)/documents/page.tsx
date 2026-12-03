@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ApiError, upload, useApi } from "@/lib/api";
 import { DOC_CATEGORIES, DOC_LABEL, size, type Doc } from "@/lib/documents";
+import { Icon } from "@/components/Icon";
 import { formatDate } from "@/lib/format";
 
 export default function DocumentsPage() {
@@ -37,27 +38,28 @@ export default function DocumentsPage() {
     <>
       <div className="page-head"><div><h1>Documents</h1><div className="muted small">Files are encrypted on your server. Search covers titles, descriptions, tags, file names and the text inside PDFs, Word, Excel and text files. Photos and scanned images are not read.</div></div></div>
 
-      <div className="card">
-        <div className="fields">
-          <label>Search<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Title, tag, file name or words inside the file" /></label>
-          <label>Type<select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All</option>{DOC_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-          <label className="row small"><input type="checkbox" checked={expiring} onChange={(e) => setExpiring(e.target.checked)} />Expiring within 90 days</label>
-        </div>
-        {error && <p className="error">{error}</p>}
-        {data?.length === 0 && <p className="muted">No documents found.</p>}
-        <ul className="list">
-          {data?.map((d) => (
-            <li key={d.id}>
-              <span>
-                <Link href={`/documents/${d.id}`}>{d.title}</Link> <span className="pill">{DOC_LABEL[d.category] ?? d.category}</span>
-                {d.versions.length > 1 && <> <span className="pill">v{d.current?.version}</span></>}
-                <br /><span className="muted small">{d.current?.fileName} · {d.current ? size(d.current.sizeBytes) : ""} · added {formatDate(d.uploadedAt)}{d.expiryDate ? ` · expires ${formatDate(d.expiryDate)}` : ""}{d.tags.length ? ` · ${d.tags.join(", ")}` : ""}</span>
-                {d.contentMatch && <><br /><span className="small">Found in the file: {d.contentMatch}</span></>}
-              </span>
-              {d.current && <a className="btn" href={`/api/documents/${d.id}/versions/${d.current.version}/file`}>Download</a>}
-            </li>
-          ))}
-        </ul>
+      <div className="doc-filters">
+        <input className="doc-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, tag, file name or words inside the file" aria-label="Search" />
+        <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Type"><option value="">All types</option>{DOC_CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <label className="row small"><input type="checkbox" checked={expiring} onChange={(e) => setExpiring(e.target.checked)} />Expiring within 90 days</label>
+      </div>
+      {error && <p className="error">{error}</p>}
+      {data?.length === 0 && <div className="card"><p className="muted" style={{ margin: 0 }}>No documents found.</p></div>}
+      <div className="debt-grid doc-grid">
+        {data?.map((d) => (
+          <div key={d.id} className="debt-card doc-card">
+            <div className="row-between">
+              <span className="chip-ic cool"><Icon name="documents" size={18} /></span>
+              <span className="pill">{DOC_LABEL[d.category] ?? d.category}{d.versions.length > 1 ? ` · v${d.current?.version}` : ""}</span>
+            </div>
+            <h3><Link href={`/documents/${d.id}`}>{d.title}</Link></h3>
+            <div className="small dc-sub">{d.current?.fileName} · {d.current ? size(d.current.sizeBytes) : ""}</div>
+            <div className="small dc-sub">Added {formatDate(d.uploadedAt)}{d.expiryDate ? ` · expires ${formatDate(d.expiryDate)}` : ""}</div>
+            {d.tags.length > 0 && <div className="doc-tags">{d.tags.map((t) => <span key={t} className="pill">{t}</span>)}</div>}
+            {d.contentMatch && <div className="small">Found in the file: {d.contentMatch}</div>}
+            {d.current && <a className="btn btn-ghost doc-dl" href={`/api/documents/${d.id}/versions/${d.current.version}/file`}>Download</a>}
+          </div>
+        ))}
       </div>
 
       <div className="card" style={{ marginTop: 16 }}>
