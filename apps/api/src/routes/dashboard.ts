@@ -101,8 +101,9 @@ export async function dashboardSummary(ctx: Ctx, ownerId: string) {
 
   // ---- Debt-free estimate on current payments (no extra, no rollover) ----
   const payoffDebts: PayoffDebt[] = debts
-    .filter((d) => d.annualRatePct !== null && (d.emiAmount || d.interestOnlyAmount))
-    .map((d) => ({ id: d.id, name: d.name, balance: Number(d.outstandingPrincipal), annualRatePct: d.annualRatePct!.toNumber(), minPayment: Number(d.emiAmount ?? d.interestOnlyAmount) }));
+    // A rate-free instalment debt (family or interest-free) is still repaid by its instalments, so it counts at 0%.
+    .filter((d) => (d.annualRatePct !== null || d.repaymentKind === "instalment") && (d.emiAmount || d.interestOnlyAmount))
+    .map((d) => ({ id: d.id, name: d.name, balance: Number(d.outstandingPrincipal), annualRatePct: d.annualRatePct?.toNumber() ?? 0, minPayment: Number(d.emiAmount ?? d.interestOnlyAmount) }));
   const payoff = payoffDebts.length ? simulatePayoff(payoffDebts, { strategy: "avalanche", startMonth: month, rollover: false, maxMonths: 480 }) : null;
 
   // ---- 24-month cash projection (only confirmed one-offs count) ----
