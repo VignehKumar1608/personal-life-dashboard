@@ -88,36 +88,49 @@ export default function DebtsPage() {
 
       {error && <p className="error">{error}</p>}
       {data && data.length === 0 && !adding && <div className="card"><p className="muted" style={{ margin: 0 }}>No debts recorded yet.</p></div>}
-      {data && data.length > 0 && (
-        <div className="card table-wrap">
-          <table>
-            <thead>
-              <tr><th>Debt</th><th>Type</th><th className="r">Owed</th><th className="r">Rate</th><th className="r">Monthly</th><th>Due</th></tr>
-            </thead>
-            <tbody>
-              {data.map((d) => {
+      {data && data.length > 0 && (() => {
+        const monthlyAll = data.reduce((s, d) => s + (d.emiAmount ?? d.interestOnlyAmount ?? 0), 0);
+        const top = [...data].sort((a, b) => b.outstandingPrincipal - a.outstandingPrincipal);
+        return (
+          <>
+            <div className="debt-top">
+              <div className="hero debt-hero">
+                <div className="who2"><b>You owe in total</b></div>
+                <div className="amount">{rupees(total)}</div>
+                <div className="sub2">{data.length} open debts · {rupees(monthlyAll)} a month</div>
+                <div className="cap">Biggest: {top[0]!.name}</div>
+              </div>
+              <div className="card debt-share">
+                <div className="card-head"><h2>Share of what you owe</h2></div>
+                {top.slice(0, 5).map((d) => {
+                  const pct = total ? (d.outstandingPrincipal / total) * 100 : 0;
+                  return (
+                    <div key={d.id} className="share-row">
+                      <span>{d.name}</span><b className="num">{Math.round(pct)}%</b>
+                      <div className="share-bar"><i style={{ width: `${pct}%` }} /></div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="debt-grid">
+              {top.map((d, n) => {
                 const monthly = d.emiAmount ?? d.interestOnlyAmount;
                 return (
-                  <tr key={d.id}>
-                    <td><Link href={`/debts/${d.id}`}>{d.name}</Link>{d.lender && <div className="muted small">{d.lender}</div>}</td>
-                    <td>{CATEGORY_LABELS[d.category]}</td>
-                    <td className="r">{rupees(d.outstandingPrincipal)}</td>
-                    <td className="r">
-                      {d.annualRatePct != null ? <span className={d.annualRatePct >= 18 ? "pill bad" : ""}>{d.annualRatePct}%</span> : <span className="pill warn">Missing</span>}
-                      {d.rateType === "FLOATING" && <div className="muted small">floating</div>}
-                    </td>
-                    <td className="r">
-                      {rupees(monthly)}
-                      {d.othersPayMonthly ? <div className="muted small">family pays {rupees(d.othersPayMonthly)}</div> : null}
-                    </td>
-                    <td>{d.emiDueDay ? `Day ${d.emiDueDay}` : "—"}</td>
-                  </tr>
+                  <Link key={d.id} href={`/debts/${d.id}`} className={`debt-card ${n === 0 ? "dark" : ""}`}>
+                    <div className="row-between"><span className="pill">{CATEGORY_LABELS[d.category]}</span>
+                      {d.annualRatePct != null ? <span className={`pill ${d.annualRatePct >= 18 ? "bad" : ""}`}>{d.annualRatePct}% a year</span> : <span className="pill warn">Rate missing</span>}</div>
+                    <h3>{d.name}</h3>
+                    <div className="small dc-sub">{d.lender ?? "No lender"}{d.emiDueDay ? ` · due day ${d.emiDueDay}` : ""}</div>
+                    <div className="dc-amt">{rupees(d.outstandingPrincipal)}</div>
+                    <div className="small dc-sub">{monthly ? `${rupees(monthly)} a month` : "Monthly payment not set"}{d.othersPayMonthly ? ` · family pays ${rupees(d.othersPayMonthly)}` : ""}</div>
+                  </Link>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </div>
+          </>
+        );
+      })()}
     </>
   );
 }
