@@ -377,3 +377,17 @@ button:disabled { opacity: 0.6; cursor: default; }
 .debt-card.dark .pill { background: rgba(255,255,255,.14); color: #fff; }
 @media (max-width: 800px) { .debt-top { grid-template-columns: 1fr; } }
 .sub-tabs { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; }
+
+/* Documents page */
+.doc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 16px; }
+.doc-filters .doc-search { flex: 1 1 280px; border-radius: 999px; padding: 11px 18px; background: var(--surface); }
+.doc-filters select { border-radius: 999px; padding: 11px 16px; background: var(--surface); }
+.doc-card h3 a { color: inherit; }
+.doc-card h3 { word-break: break-word; }
+.doc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.doc-dl { margin-top: auto; align-self: flex-start; }
+.debt-card.doc-card:hover { text-decoration: none; }
+.doc-filters select { width: auto; flex: 0 0 auto; }
+.doc-filters label.row { display: inline-flex; align-items: center; gap: 8px; width: auto; flex: 0 0 auto; }
+.doc-filters label.row input { width: auto; }
+.debt-card .row-between .pill { align-self: center; }
