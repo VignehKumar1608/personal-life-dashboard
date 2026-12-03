@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
 import { audit, HttpError, type Ctx } from "../app.js";
-import { AI_NOT_SET_UP, askAdvisor, AdvisorUnavailable, DISCLAIMER, isLlmServiceError, makeLlm, type LlmClient } from "../advisor/advisor.js";
+import { AI_NOT_SET_UP, askAdvisor, AdvisorUnavailable, DISCLAIMER, isLlmServiceError, llmFailureText, makeLlm, type LlmClient } from "../advisor/advisor.js";
 import { modelName } from "../env.js";
 import { loadAdvisorData } from "../advisor/context.js";
 import { runTool } from "../advisor/tools.js";
@@ -36,7 +36,7 @@ export async function advisorRoutes(app: FastifyInstance, ctx: Ctx, opts: { clie
       return reply.code(201).send({ ...(toJson(row) as object), disclaimer: DISCLAIMER });
     } catch (err) {
       if (err instanceof AdvisorUnavailable) throw new HttpError(502, err.message);
-      if (isLlmServiceError(err)) throw new HttpError(502, "The AI service could not be reached. Try again in a moment.");
+      if (isLlmServiceError(err)) { req.log.warn({ err: err }, "model call failed"); throw new HttpError(502, llmFailureText(err)); }
       throw err;
     }
   });

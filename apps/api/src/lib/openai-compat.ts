@@ -39,11 +39,17 @@ export class OpenAiCompatClient {
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(this.cfg.timeoutMs ?? 120_000),
         });
-      } catch {
-        throw new LlmError("Could not reach the model server");
+      } catch (e) {
+        const timedOut = e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
+        throw new LlmError(timedOut ? "The model server took too long to answer" : "Could not reach the model server");
       }
       const text = await res.text();
-      if (!res.ok) throw new LlmError(`The model server answered ${res.status}`);
+      if (!res.ok) {
+        // Providers say why in { error: { message } }; showing it turns "try again" into something the owner can fix.
+        let why = "";
+        try { why = String((JSON.parse(text) as { error?: { message?: unknown } }).error?.message ?? "").slice(0, 300); } catch { why = ""; }
+        throw new LlmError(`The model server answered ${res.status}${why ? `: ${why}` : ""}`);
+      }
       let json: { choices?: { message?: { content?: string | null; tool_calls?: { id?: string; function?: { name?: string; arguments?: string } }[] } }[] };
       try {
         json = JSON.parse(text);

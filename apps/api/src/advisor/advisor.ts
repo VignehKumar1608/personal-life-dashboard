@@ -109,4 +109,6 @@ export function makeLlm(env: { LLM_BASE_URL?: string; LLM_API_KEY?: string; ANTH
 export const AI_NOT_SET_UP = "Set LLM_BASE_URL and LLM_MODEL (an open model server) or ANTHROPIC_API_KEY in the server settings.";
 
 /** True for failures of the model service itself (as opposed to bugs), which are shown as "try again". */
+export const llmFailureText = (e: unknown) =>
+  e instanceof LlmError ? `The AI service did not give an answer. ${e.message}.` : "The AI service could not be reached. Try again in a moment.";
 export const isLlmServiceError = (e: unknown) => e instanceof Anthropic.APIError || e instanceof LlmError;
