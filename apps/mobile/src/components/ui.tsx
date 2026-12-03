@@ -4,19 +4,21 @@ import { useState } from "react";
 import Svg, { Circle, G, Line, Path, Rect, Defs, LinearGradient as SvgGradient, Stop, Text as SvgText } from "react-native-svg";
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type LayoutChangeEvent, type TextInputProps, type TextProps, type ViewStyle } from "react-native";
 
-/** Same palette as the web app: greens on a soft grey-green page, white cards, and a near-black green ink for buttons and the tab bar. */
+/** Pastel task-app look: lilac and peach wash, white cards, near-black ink and lime highlights. */
 export function useTheme() {
   const dark = useColorScheme() === "dark";
   return dark
     ? {
-        bg: "#070a09", card: "#121815", text: "#e6efe9", muted: "#92a199", line: "#232c27", accent: "#4fc08a", onAccent: "#06201a",
-        ink: "#4fc08a", onInk: "#06201a", bar: "#0c110e", bad: "#ff8a80", badSoft: "#321a19", warn: "#f0b458", warnSoft: "#2e2414", good: "#4cc38a",
-        coral: "#3da174", mustard: "#f0b458", lavender: "#2c7a58", peach: "#1a221e", teal: "#2c7a58", soft: "#1a221e",
+        bg: "#14121c", card: "#201d2b", text: "#f3f1f8", muted: "#9d99ad", line: "#322e40", accent: "#c9dc7a", onAccent: "#16161c",
+        ink: "#c9dc7a", onInk: "#16161c", bar: "#0c0b12", bad: "#ff8a80", badSoft: "#3a1f22", warn: "#f0b458", warnSoft: "#2e2414", good: "#9fd9a8",
+        coral: "#c9dc7a", mustard: "#f0b458", lavender: "#2b283a", peach: "#2b283a", teal: "#0c0b12", soft: "#2b283a", lime: "#c9dc7a",
+        wash: ["#1b1727", "#14121c", "#241a1f"] as [string, string, string],
       }
     : {
-        bg: "#dfe4e1", card: "#ffffff", text: "#13201a", muted: "#6a7770", line: "#e3e8e5", accent: "#1b6a45", onAccent: "#ffffff",
-        ink: "#13201a", onInk: "#ffffff", bar: "#13201a", bad: "#c4423a", badSoft: "#fde8e6", warn: "#8f5600", warnSoft: "#fdecc8", good: "#1b7a4b",
-        coral: "#1b6a45", mustard: "#f0b458", lavender: "#c9e6d6", peach: "#e2f1e9", teal: "#2f8f63", soft: "#f1f4f2",
+        bg: "#ece4f6", card: "#ffffff", text: "#16161c", muted: "#8d8d98", line: "#ececf1", accent: "#2f5cf6", onAccent: "#ffffff",
+        ink: "#16161c", onInk: "#ffffff", bar: "#16161c", bad: "#d8453b", badSoft: "#fde8e6", warn: "#9a5b00", warnSoft: "#fdecc8", good: "#2f9e5b",
+        coral: "#16161c", mustard: "#f5b942", lavender: "#e4efb0", peach: "#efeaf6", teal: "#16161c", soft: "#f3f0f8", lime: "#c9dc7a",
+        wash: ["#ece4f6", "#f7f4fb", "#fbe6d9"] as [string, string, string],
       };
 }
 
@@ -35,10 +37,13 @@ export function T({ style, ...props }: TextProps) {
 export function Screen({ children, onRefresh, refreshing }: { children: React.ReactNode; onRefresh?: () => void; refreshing?: boolean }) {
   const t = useTheme();
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={s.screen}
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <LinearGradient colors={t.wash} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
+      <ScrollView style={{ backgroundColor: "transparent" }} contentContainerStyle={s.screen}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}>
+        {children}
+      </ScrollView>
+    </View>
   );
 }
 
@@ -86,8 +91,8 @@ export function Button({ title, onPress, kind = "primary", disabled }: { title: 
   const primary = kind === "primary";
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [s.button, { backgroundColor: primary ? t.ink : "transparent", borderColor: primary ? t.ink : t.line, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }]}>
-      <T style={{ color: primary ? t.onInk : t.accent, fontWeight: "800", fontSize: 15 }}>{title}</T>
+      style={({ pressed }) => [s.button, { backgroundColor: primary ? t.ink : t.card, borderColor: primary ? t.ink : "transparent", opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }]}>
+      <T style={{ color: primary ? t.onInk : t.text, fontWeight: "800", fontSize: 15 }}>{title}</T>
     </Pressable>
   );
 }
@@ -99,7 +104,7 @@ export function Input(props: TextInputProps & { label: string }) {
     <View style={{ gap: 4 }}>
       <Muted>{label}</Muted>
       <TextInput accessibilityLabel={label} placeholderTextColor={t.muted} {...rest}
-        style={[{ borderWidth: 1.5, borderColor: t.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, minHeight: 48, color: t.text, backgroundColor: t.card, fontSize: 16, fontFamily: fam(600) }, style]} />
+        style={[{ borderWidth: 0, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10, minHeight: 52, color: t.text, backgroundColor: t.card, fontSize: 16, fontFamily: fam(600) }, style]} />
     </View>
   );
 }
@@ -120,21 +125,21 @@ export function Row({ children, style }: { children: React.ReactNode; style?: Vi
 const s = StyleSheet.create({
   // Extra bottom padding keeps the last card clear of the floating tab bar.
   screen: { padding: 18, gap: 14, paddingBottom: 120 },
-  card: { borderRadius: 26, padding: 18, gap: 6, borderWidth: 1, borderColor: "#e3e8e5", shadowColor: "#13201a", shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  card: { borderRadius: 26, padding: 18, gap: 6, shadowColor: "#4a3b6b", shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   h: { fontSize: 20, fontWeight: "700" },
   banner: { borderRadius: 20, padding: 14 },
   hero: { borderRadius: 26, padding: 18, minHeight: 126, flexBasis: "47%", flexGrow: 1, overflow: "hidden" },
   heroIc: { width: 32, height: 32, borderRadius: 16, backgroundColor: "rgba(255,255,255,0.26)", alignItems: "center", justifyContent: "center" },
   deco1: { position: "absolute", right: -26, top: -30, width: 100, height: 100, borderRadius: 50, backgroundColor: "rgba(255,255,255,0.16)" },
   deco2: { position: "absolute", left: -30, bottom: -46, width: 110, height: 110, borderRadius: 55, backgroundColor: "rgba(255,255,255,0.12)" },
-  button: { borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 18, paddingVertical: 10, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  button: { borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 18, paddingVertical: 10, minHeight: 52, alignItems: "center", justifyContent: "center" },
 });
 
 export type IconName = React.ComponentProps<typeof Ionicons>["name"];
 export type Tone = "hot" | "cool" | "teal" | "gold" | "bad";
-const GRAD: Record<Tone, [string, string]> = { hot: ["#2f8f63", "#0f4a2e"], cool: ["#4fa97f", "#1b6a45"], teal: ["#5db38a", "#2f8f63"], gold: ["#f9c456", "#f0a322"], bad: ["#e0605a", "#b8372f"] };
-const ON_GRAD: Record<Tone, string> = { hot: "#ffffff", cool: "#ffffff", teal: "#ffffff", gold: "#2b2008", bad: "#ffffff" };
-const SOFT: Record<Tone, [string, string]> = { hot: ["#e2f1e9", "#1b6a45"], cool: ["#e8f1ec", "#2f6f55"], teal: ["#d9f1e8", "#12875f"], gold: ["#fdecc8", "#b3740a"], bad: ["#fde8e6", "#c4423a"] };
+const GRAD: Record<Tone, [string, string]> = { hot: ["#2a2a36", "#16161c"], cool: ["#3b3b4a", "#1f1f27"], teal: ["#d6e68a", "#b9cf5c"], gold: ["#f9c456", "#f0a322"], bad: ["#e0605a", "#b8372f"] };
+const ON_GRAD: Record<Tone, string> = { hot: "#ffffff", cool: "#ffffff", teal: "#16161c", gold: "#2b2008", bad: "#ffffff" };
+const SOFT: Record<Tone, [string, string]> = { hot: ["#16161c", "#c9dc7a"], cool: ["#efeaf6", "#16161c"], teal: ["#e4efb0", "#4d5a14"], gold: ["#fdecc8", "#b3740a"], bad: ["#fde8e6", "#c4423a"] };
 
 /** Big coloured stat card: soft round shapes, an icon in a circle and a heavy numeral. */
 export function Hero({ tone, icon, label, value, sub }: { tone: Tone; icon: IconName; label: string; value: string; sub?: string }) {
@@ -163,7 +168,7 @@ export function CardTitle({ icon, tone, children }: { icon: IconName; tone?: Ton
   return <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 6 }}><IconChip name={icon} tone={tone} /><H>{children}</H></View>;
 }
 
-export const PALETTE = ["#1b6a45", "#7cc7a0", "#f0b458", "#2f8f63", "#a8d8bf", "#92a199", "#e0605a"];
+export const PALETTE = ["#16161c", "#c9dc7a", "#f5b942", "#b9a8e6", "#f4a98a", "#8d8d98", "#e0605a"];
 
 export function Donut({ slices, centre, caption }: { slices: { label: string; value: number }[]; centre: string; caption: string }) {
   const t = useTheme();
@@ -236,7 +241,7 @@ export function Ring({ pct, size = 48 }: { pct: number; size?: number }) {
 
 export function Pill({ children, tone }: { children: React.ReactNode; tone?: "bad" | "warn" | "good" }) {
   const t = useTheme();
-  const bg = tone === "bad" ? t.badSoft : tone === "warn" ? t.warnSoft : tone === "good" ? "#dcf3e8" : t.soft;
+  const bg = tone === "bad" ? t.badSoft : tone === "warn" ? t.warnSoft : tone === "good" ? "#e4efb0" : t.soft;
   const fg = tone === "bad" ? t.bad : tone === "warn" ? t.warn : tone === "good" ? t.good : t.muted;
   return <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 3, alignSelf: "flex-start" }}><T style={{ color: fg, fontSize: 12, fontWeight: "700" }}>{children}</T></View>;
 }
@@ -246,7 +251,7 @@ export function LinkButton({ title, onPress, tone }: { title: string; onPress: (
   const t = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: 6, paddingHorizontal: 4 })}>
-      <T style={{ color: tone === "bad" ? t.bad : t.accent, fontWeight: "800", fontSize: 14 }}>{title}</T>
+      <T style={{ color: tone === "bad" ? t.bad : t.text, fontWeight: "800", fontSize: 14, textDecorationLine: "underline" }}>{title}</T>
     </Pressable>
   );
 }
@@ -284,8 +289,8 @@ export function Greeting({ name, date, onDark }: { name: string; date: string; o
   const fg = onDark ? "#fff" : t.text;
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "rgba(255,255,255,0.7)" }}>
-        <T style={{ color: "#0f2a1c", fontWeight: "800", fontSize: 18 }}>{(name.trim()[0] ?? "H").toUpperCase()}</T>
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#c9dc7a", alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "rgba(255,255,255,0.7)" }}>
+        <T style={{ color: "#16161c", fontWeight: "800", fontSize: 18 }}>{(name.trim()[0] ?? "H").toUpperCase()}</T>
       </View>
       <View style={{ flex: 1 }}>
         <T style={{ color: fg, fontSize: 20, fontWeight: "800" }}>Hi, {name}</T>
@@ -390,25 +395,103 @@ export function LineChart({ points, format }: { points: { label: string; value: 
   );
 }
 
-/** The reference's top row: "Good morning, Name!" with a bell and the avatar on the right. */
-export function TopBar({ name, onBell }: { name: string; onBell?: () => void }) {
+/** Greeting row: avatar, "Good Morning" with the name, a black + button and a bell. */
+export function TopBar({ name, onBell, onAdd }: { name: string; onBell?: () => void; onAdd?: () => void }) {
   const t = useTheme();
   const h = new Date().getHours();
-  const hello = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const hello = h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening";
+  const round = { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" } as const;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-      <T accessibilityRole="header" style={{ color: t.text, fontSize: 26, fontWeight: "700", flex: 1, lineHeight: 32 }}>{hello},{"\n"}{name}!</T>
-      <Pressable accessibilityRole="button" accessibilityLabel="Reminders" onPress={onBell} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.card, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: t.line }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={[round, { backgroundColor: t.lime, borderWidth: 2, borderColor: "#fff" }]}>
+        <T style={{ color: "#16161c", fontWeight: "800", fontSize: 18 }}>{(name.trim()[0] ?? "V").toUpperCase()}</T>
+      </View>
+      <View style={{ flex: 1 }}>
+        <T style={{ color: t.muted, fontSize: 13, fontWeight: "600" }}>{hello}</T>
+        <T accessibilityRole="header" style={{ color: t.text, fontSize: 18, fontWeight: "800" }} numberOfLines={1}>{name}</T>
+      </View>
+      {onAdd ? <Pressable accessibilityRole="button" accessibilityLabel="Record a payment" onPress={onAdd} style={[round, { backgroundColor: t.ink }]}><Ionicons name="add" size={24} color={t.onInk} /></Pressable> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel="Reminders" onPress={onBell} style={[round, { backgroundColor: t.card }]}>
         <Ionicons name="notifications-outline" size={21} color={t.text} />
       </Pressable>
-      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center" }}>
-        <T style={{ color: "#0f2a1c", fontWeight: "800", fontSize: 18 }}>{(name.trim()[0] ?? "V").toUpperCase()}</T>
-      </View>
     </View>
   );
 }
 
-/** Full-width dark pill with a plus, like "Create new task" in the reference. */
+/** Big two-line headline under the greeting. */
+export function Headline({ children }: { children: React.ReactNode }) {
+  const t = useTheme();
+  return <T accessibilityRole="header" style={{ color: t.text, fontSize: 34, fontWeight: "800", letterSpacing: -1, lineHeight: 40 }}>{children}</T>;
+}
+
+/** Dark progress card: a lime ring on the left and up to three stats on the right. */
+export function ProgressCard({ title, pct, caption, stats }: { title: string; pct: number; caption: string; stats: { label: string; value: string }[] }) {
+  const p = Math.max(0, Math.min(100, pct));
+  const R = 40, C = 2 * Math.PI * R;
+  return (
+    <View style={{ backgroundColor: "#16161c", borderRadius: 30, padding: 20, gap: 14, overflow: "hidden" }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <T style={{ color: "#fff", fontSize: 18, fontWeight: "800" }}>{title}</T>
+        <View style={{ backgroundColor: "rgba(255,255,255,0.12)", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}><T style={{ color: "#fff", fontSize: 12, fontWeight: "700" }}>{caption}</T></View>
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
+        <Svg width={104} height={104} viewBox="0 0 100 100" accessibilityLabel={`${Math.round(p)}% ${caption}`}>
+          <Circle cx={50} cy={50} r={R} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={10} />
+          <G rotation={-90} origin="50, 50"><Circle cx={50} cy={50} r={R} fill="none" stroke="#c9dc7a" strokeWidth={10} strokeLinecap="round" strokeDasharray={`${(p / 100) * C} ${C}`} /></G>
+          <SvgText x={50} y={57} fill="#fff" fontSize={22} fontWeight="bold" fontFamily={fam(800)} textAnchor="middle">{Math.round(p)}%</SvgText>
+        </Svg>
+        <View style={{ flex: 1, gap: 8 }}>
+          {stats.map((x) => (
+            <View key={x.label} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: "#c9dc7a" }} />
+              <T style={{ color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: "600", flex: 1 }} numberOfLines={1}>{x.label}</T>
+              <T style={{ color: "#fff", fontSize: 14, fontWeight: "800" }}>{x.value}</T>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View pointerEvents="none" style={{ position: "absolute", right: -50, top: -60, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(201,220,122,0.10)" }} />
+    </View>
+  );
+}
+
+/** Status chip row ("4 To Do", "2 Overdue"); the selected chip is lime, the rest white. */
+export function StatusChips({ items, value, onChange }: { items: [string, string][]; value: string; onChange?: (v: string) => void }) {
+  const t = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      {items.map(([v, l]) => {
+        const on = v === value;
+        return (
+          <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange?.(v)}
+            style={{ backgroundColor: on ? t.lime : t.card, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 }}>
+            <T style={{ color: on ? "#16161c" : t.text, fontSize: 13, fontWeight: "700" }}>{l}</T>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** White task card: title, a tag, a due line and an amount or action on the right. */
+export function TaskCard({ title, tag, tagTone, meta, right, icon = "calendar-outline", onPress }: { title: string; tag?: string; tagTone?: "bad" | "warn" | "good"; meta: string; right?: React.ReactNode; icon?: IconName; onPress?: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={!onPress} style={[s.card, { backgroundColor: t.card, gap: 10, borderRadius: 24 }]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <T style={{ color: t.text, fontSize: 17, fontWeight: "800", flex: 1 }} numberOfLines={2}>{title}</T>
+        {right}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        {tag ? <Pill tone={tagTone}>{tag}</Pill> : null}
+        <Ionicons name={icon} size={14} color={t.muted} />
+        <T style={{ color: t.muted, fontSize: 13, fontWeight: "600", flex: 1 }} numberOfLines={1}>{meta}</T>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Full-width black pill with a plus, like "Create Task" in the reference. */
 export function AddPill({ title, onPress }: { title: string; onPress: () => void }) {
   const t = useTheme();
   return (
@@ -425,7 +508,7 @@ export function SectionHead({ title, action, onAction }: { title: string; action
   return (
     <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingHorizontal: 2 }}>
       <T accessibilityRole="header" style={{ color: t.text, fontSize: 22, fontWeight: "700" }}>{title}</T>
-      {action ? <Pressable onPress={onAction} hitSlop={8}><T style={{ color: t.accent, fontWeight: "700", fontSize: 14, textDecorationLine: "underline" }}>{action}</T></Pressable> : null}
+      {action ? <Pressable onPress={onAction} hitSlop={8}><T style={{ color: t.accent, fontWeight: "700", fontSize: 14 }}>{action}</T></Pressable> : null}
     </View>
   );
 }
@@ -435,10 +518,10 @@ export function Tile({ label, value, sub, tint, onPress }: { label: string; valu
   const t = useTheme();
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined}
-      style={{ flex: 1, minHeight: 124, borderRadius: 24, padding: 14, justifyContent: "space-between", backgroundColor: tint === "mint" ? t.lavender : t.card, borderWidth: 1, borderColor: t.line }}>
+      style={{ flex: 1, minHeight: 124, borderRadius: 24, padding: 14, justifyContent: "space-between", backgroundColor: tint === "mint" ? t.lavender : t.card }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 6 }}>
         <T style={{ color: t.muted, fontSize: 13, fontWeight: "600", flex: 1 }} numberOfLines={2}>{label}</T>
-        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-up-outline" size={14} color="#0f2a1c" style={{ transform: [{ rotate: "45deg" }] }} /></View>
+        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#c9dc7a", alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-up-outline" size={14} color="#16161c" style={{ transform: [{ rotate: "45deg" }] }} /></View>
       </View>
       <View>
         <T style={{ color: t.text, fontSize: 26, fontWeight: "700" }} adjustsFontSizeToFit numberOfLines={1}>{value}</T>
