@@ -1,10 +1,9 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { AddPill, Banner, BarsMini, Body, Button, Card, CardTitle, Donut, ErrorText, Hero, IconChip, LineChart, Loading, Muted, RankRow, Row, Screen, SectionHead, Segmented, T, Tile, TopBar, useTheme } from "@/components/ui";
+import { Banner, BarsMini, Body, Button, Card, CardTitle, Donut, ErrorText, Headline, Hero, IconChip, LineChart, Loading, Muted, ProgressCard, RankRow, Row, Screen, SectionHead, Segmented, StatusChips, T, TaskCard, Tile, TopBar, useTheme } from "@/components/ui";
 import { CATEGORY_LABELS, formatDate, formatMonth, rupees, rupeesShort } from "@/lib/format";
 import { useApi, useSession } from "@/lib/session";
 
@@ -35,7 +34,16 @@ export default function Overview() {
   const months = p.months.slice(0, Number(range));
   const line = months.map((m) => ({ label: formatMonth(m.month).slice(0, 3), value: m.surplus }));
   const bars = p.months.slice(0, 6).map((m) => ({ label: formatMonth(m.month).slice(0, 3), value: m.surplus }));
-  const rankColour = [t.coral, "#ffffff", "#7cc7a0"];
+  const rankColour = ["#c9dc7a", "#ffffff", "#e9e1f7"];
+  const income = s.finance.monthlyIncome;
+  const progress = income > 0 ? Math.max(0, Math.min(100, (left / income) * 100)) : 0;
+  const tasks = [
+    ...s.pendingPayments.map((x) => ({ key: x.id, kind: "pay" as const, title: x.debtName, overdue: x.status === "OVERDUE", due: x.dueDate, amount: x.amount, occ: "" })),
+    ...s.upcoming.map((u) => ({ key: u.occurrenceId, kind: "rem" as const, title: u.title, overdue: false, due: u.dueDate, amount: null as number | null, occ: u.occurrenceId })),
+  ];
+  const overdue = tasks.filter((x) => x.overdue).length;
+  const [filter, setFilter] = useState("all");
+  const shown = tasks.filter((x) => filter === "all" ? true : filter === "overdue" ? x.overdue : x.kind === filter);
   const name = me.data?.displayName || me.data?.email.split("@")[0] || "there";
   const done = async (id: string) => {
     await api(`/occurrences/${id}/complete`, { method: "POST" });
@@ -43,26 +51,23 @@ export default function Overview() {
   };
   return (
     <Screen onRefresh={reload} refreshing={loading}>
-      <View style={{ marginTop: Math.max(0, insets.top - 4), gap: 14 }}>
-        <TopBar name={name} onBell={() => router.push("/(tabs)/reminders")} />
-        <AddPill title="Record a payment" onPress={() => router.push("/(tabs)/debts")} />
+      <View style={{ marginTop: Math.max(0, insets.top - 4), gap: 18 }}>
+        <TopBar name={name} onBell={() => router.push("/(tabs)/reminders")} onAdd={() => router.push("/(tabs)/debts")} />
+        <Headline>{"Let's Make\nToday Productive"}</Headline>
       </View>
 
-      <SectionHead title="Overview" action="See debts" onAction={() => router.push("/(tabs)/debts")} />
+      <ProgressCard title="Money Progress" pct={progress} caption={s.finance.debtFreeMonth ? `Debt-free ${formatMonth(s.finance.debtFreeMonth)}` : "This month"}
+        stats={[{ label: "You owe", value: rupeesShort(s.finance.totalDebt) }, { label: "Payments / month", value: rupeesShort(s.finance.monthlyDebtPayments) }, { label: "Left / month", value: rupeesShort(left) }]} />
 
-      {/* Deep green hero with the number that matters most. */}
-      <LinearGradient colors={["#2f8f63", "#0f4a2e"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 20, gap: 14, overflow: "hidden", minHeight: 170, justifyContent: "space-between" }}>
-        <Row>
-          <T style={{ color: "#fff", opacity: 0.9, fontSize: 14, fontWeight: "600" }}>You owe in total</T>
-          <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-up-outline" size={16} color="#0f2a1c" style={{ transform: [{ rotate: "45deg" }] }} /></View>
-        </Row>
-        <View>
-          <T style={{ color: "#fff", fontSize: 46, fontWeight: "700", letterSpacing: -1 }} adjustsFontSizeToFit numberOfLines={1}>{rupees(s.finance.totalDebt)}</T>
-          <T style={{ color: "#fff", opacity: 0.9, fontSize: 13, fontWeight: "600" }}>{s.finance.debtFreeMonth ? `Debt-free around ${formatMonth(s.finance.debtFreeMonth)}` : "Add rates and payments for a debt-free date"}</T>
-        </View>
-        <View pointerEvents="none" style={{ position: "absolute", right: -40, top: -40, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.08)" }} />
-        <View pointerEvents="none" style={{ position: "absolute", right: 30, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: "rgba(255,255,255,0.06)" }} />
-      </LinearGradient>
+      <SectionHead title="Today's Tasks" action="View All" onAction={() => router.push("/(tabs)/reminders")} />
+      <StatusChips value={filter} onChange={setFilter} items={[["all", `${tasks.length} To Do`], ["overdue", `${overdue} Overdue`], ["pay", "Payments"], ["rem", "Reminders"]]} />
+      {shown.length === 0 && <Muted>Nothing here. Nice and clear.</Muted>}
+      {shown.slice(0, 6).map((x) => (
+        <TaskCard key={x.key} title={x.title} icon={x.kind === "pay" ? "card-outline" : "calendar-outline"}
+          tag={x.overdue ? "Overdue" : x.kind === "pay" ? "Payment" : "Reminder"} tagTone={x.overdue ? "bad" : x.kind === "pay" ? "warn" : undefined}
+          meta={`${formatDate(x.due)}${x.amount != null ? ` · ${rupees(x.amount)}` : ""}`}
+          right={x.kind === "rem" ? <Button kind="plain" title="Done" onPress={() => done(x.occ)} /> : undefined} />
+      ))}
 
       {p.firstNegativeCashMonth ? <Banner tone="bad">Cash runs out in {formatMonth(p.firstNegativeCashMonth)} on the current plan.</Banner>
         : p.firstDeficitMonth ? <Banner>Spending exceeds income from {formatMonth(p.firstDeficitMonth)}. Savings cover it for now.</Banner> : null}
@@ -112,25 +117,6 @@ export default function Overview() {
       <Card>
         <CardTitle icon="stats-chart" tone="gold">Next six months</CardTitle>
         <BarsMini items={bars} format={rupeesShort} />
-      </Card>
-
-      <Card>
-        <CardTitle icon="alarm" tone="teal">Coming up</CardTitle>
-        {s.pendingPayments.length === 0 && s.upcoming.length === 0 && <Muted>Nothing in the next 30 days.</Muted>}
-        {s.pendingPayments.map((x) => (
-          <Row key={x.id} style={{ paddingVertical: 4 }}>
-            <IconChip name={x.status === "OVERDUE" ? "alert-circle" : "card"} tone={x.status === "OVERDUE" ? "bad" : "gold"} />
-            <View style={{ flex: 1 }}><Body style={{ fontWeight: "700" }}>{x.debtName}</Body><Muted>{x.status === "OVERDUE" ? "Overdue" : "Pending"} · {formatDate(x.dueDate)}</Muted></View>
-            <Body style={{ fontWeight: "800" }}>{rupees(x.amount)}</Body>
-          </Row>
-        ))}
-        {s.upcoming.slice(0, 6).map((u) => (
-          <Row key={u.occurrenceId} style={{ paddingVertical: 4 }}>
-            <IconChip name="calendar" tone="cool" />
-            <View style={{ flex: 1 }}><Body style={{ fontWeight: "700" }}>{u.title}</Body><Muted>{formatDate(u.dueDate)}</Muted></View>
-            <Button kind="plain" title="Done" onPress={() => done(u.occurrenceId)} />
-          </Row>
-        ))}
       </Card>
 
       {s.renewals.length > 0 && (

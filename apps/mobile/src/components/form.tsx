@@ -14,7 +14,7 @@ function Chips({ options, value, onChange }: { options: [string, string][]; valu
         const on = v === value;
         return (
           <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(v)}
-            style={{ borderRadius: 999, borderWidth: 1.5, borderColor: on ? t.ink : t.line, backgroundColor: on ? t.ink : "transparent", paddingHorizontal: 14, paddingVertical: 8 }}>
+            style={{ borderRadius: 999, borderWidth: 1.5, borderColor: on ? t.ink : t.line, backgroundColor: on ? t.ink : t.card, paddingHorizontal: 16, paddingVertical: 9 }}>
             <Text style={{ color: on ? t.onInk : t.text, fontSize: 14, fontWeight: on ? "800" : "600" }}>{l}</Text>
           </Pressable>
         );
@@ -34,7 +34,7 @@ function DateField({ label, value, onChange, optional }: { label: string; value:
       <Muted>{label}</Muted>
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
         <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={open}
-          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: t.line, borderRadius: 14, paddingHorizontal: 12, minHeight: 44, backgroundColor: t.card }}>
+          style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 18, paddingHorizontal: 14, minHeight: 52, backgroundColor: t.card }}>
           <Ionicons name="calendar-outline" size={18} color={t.muted} />
           <Text style={{ color: value ? t.text : t.muted, fontSize: 16 }}>{value ? formatDate(value) : "Pick a date"}</Text>
         </Pressable>
@@ -57,7 +57,7 @@ export function FieldInput({ field, value, onChange }: { field: Field; value: st
       return (
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <Text style={{ color: t.text, fontSize: 15, flex: 1 }}>{field.label}</Text>
-          <Switch value={!!value} onValueChange={onChange} trackColor={{ true: t.accent }} />
+          <Switch value={!!value} onValueChange={onChange} trackColor={{ true: t.lime }} />
         </View>
       );
     default: {
@@ -106,7 +106,7 @@ export function FormSheet({ visible, title, fields, record, submitLabel = "Save"
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} transparent>
       <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", justifyContent: "flex-end" }}>
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ maxHeight: "92%" }}>
-          <View style={{ backgroundColor: t.bg, borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingTop: 16, maxHeight: "100%" }}>
+          <View style={{ backgroundColor: t.wash[1], borderTopLeftRadius: 34, borderTopRightRadius: 34, paddingTop: 16, maxHeight: "100%" }}>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 8 }}>
               <Text accessibilityRole="header" style={{ color: t.text, fontSize: 22, fontWeight: "800" }}>{title}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={10}><Ionicons name="close" size={24} color={t.text} /></Pressable>

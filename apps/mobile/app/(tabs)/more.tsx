@@ -8,7 +8,7 @@ import { MENU } from "@/lib/menu";
 export default function More() {
   const router = useRouter();
   const t = useTheme();
-  const fills = [t.lavender, t.peach, t.mustard, "#7cc7a0", t.coral];
+  const fills = ["#e4efb0", "#e9e1f7", "#fbd9c4", "#c9dc7a", "#16161c"];
   return (
     <Screen>
       <PageHead title="More" subtitle="Everything else, by group" />
@@ -18,7 +18,7 @@ export default function More() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
             {g.items.map((i, n) => {
               const bg = fills[n % fills.length]!;
-              const ink = bg === t.coral ? "#ffffff" : "#1d1a2b";
+              const ink = bg === "#16161c" ? "#ffffff" : "#16161c";
               return (
                 <Pressable key={i.title} accessibilityRole="button" accessibilityLabel={i.title} onPress={() => router.push(i.href)}
                   style={({ pressed }) => ({ flexBasis: "47%", flexGrow: 1, minHeight: 130, backgroundColor: bg, borderRadius: 30, padding: 16, justifyContent: "space-between", opacity: pressed ? 0.85 : 1, overflow: "hidden" })}>
