@@ -121,6 +121,17 @@ export const METRIC_FIELDS: Field[] = [
   { key: "note", label: "Note", type: "text" },
 ];
 
+export const WEIGHT_GOAL_FIELDS: Field[] = [
+  { key: "startKg", label: "Starting weight (kg)", type: "number", required: true, placeholder: "e.g. 92" },
+  { key: "targetKg", label: "Goal weight (kg)", type: "number", required: true, placeholder: "e.g. 80" },
+  { key: "targetDate", label: "Reach it by (optional)", type: "date" },
+];
+export const WEIGHT_LOG_FIELDS: Field[] = [
+  { key: "kg", label: "Weight today (kg)", type: "number", required: true, placeholder: "e.g. 88.4" },
+  { key: "measuredOn", label: "Measured on", type: "date", required: true },
+  { key: "note", label: "Note", type: "text", placeholder: "e.g. after a 5 km walk" },
+];
+
 // ----- Career -----
 export const STAGE_OPTIONS: [string, string][] = [["WISHLIST", "Wishlist"], ["APPLIED", "Applied"], ["INTERVIEWING", "Interviewing"], ["OFFER", "Offer"], ["ACCEPTED", "Accepted"], ["REJECTED", "Rejected"], ["WITHDRAWN", "Withdrawn"]];
 export const APPLICATION_FIELDS: Field[] = [
