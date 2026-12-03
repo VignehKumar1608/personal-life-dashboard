@@ -14,7 +14,7 @@ export const MENU: MenuGroup[] = [
     { href: "/browse/documents", title: "Documents", note: "Files, expiry dates, search", icon: "document-text", tone: "cool" },
   ] },
   { title: "Life", items: [
-    { href: "/browse/health", title: "Health", note: "Appointments, medicines, readings", icon: "heart", tone: "hot" },
+    { href: "/browse/health", title: "Health and weight", note: "Weight journey, appointments, medicines", icon: "heart", tone: "hot" },
     { href: "/browse/career", title: "Career", note: "Applications and certifications", icon: "briefcase", tone: "gold" },
     { href: "/browse/knowledge", title: "Knowledge", note: "Your notes", icon: "book", tone: "cool" },
   ] },

@@ -66,6 +66,13 @@ export async function authRoutes(app: FastifyInstance, ctx: Ctx) {
     return { id: o.id, displayName: o.displayName, email: o.email, timezone: o.timezone, currency: o.currency, settings: o.settings, totpEnabled: !!o.totpSecretEnc };
   });
 
+  /** The name shown in the app (greeting and avatar). */
+  app.patch("/auth/profile", async (req) => {
+    const b = z.object({ displayName: z.string().trim().min(1).max(60) }).parse(req.body);
+    const o = await ctx.prisma.owner.update({ where: { id: req.ownerId! }, data: { displayName: b.displayName } });
+    return { displayName: o.displayName };
+  });
+
   /** Dashboard layout, theme, opening cash and similar preferences. Shallow-merged. */
   app.patch("/auth/settings", async (req) => {
     const patch = z.record(z.unknown()).parse(req.body);

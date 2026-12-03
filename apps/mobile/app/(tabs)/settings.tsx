@@ -1,11 +1,24 @@
-import { useState } from "react";
-import { Body, Button, Card, H, Muted, Screen } from "@/components/ui";
+import { useEffect, useState } from "react";
+import { Body, Button, Card, H, Input, Muted, Screen } from "@/components/ui";
 import { enablePush } from "@/lib/push";
-import { useSession } from "@/lib/session";
+import { useApi, useSession } from "@/lib/session";
 
 export default function Settings() {
   const { api, signOut, serverUrl } = useSession();
   const [msg, setMsg] = useState<string | null>(null);
+  const me = useApi<{ displayName: string | null }>("/auth/me");
+  const [name, setName] = useState("");
+  const [nameMsg, setNameMsg] = useState<string | null>(null);
+  useEffect(() => { if (me.data?.displayName) setName(me.data.displayName); }, [me.data?.displayName]);
+  const saveName = async () => {
+    try {
+      await api("/auth/profile", { method: "PATCH", body: { displayName: name } });
+      await me.reload();
+      setNameMsg("Saved. The new name shows on the dashboard.");
+    } catch (e) {
+      setNameMsg(e instanceof Error ? e.message : "Could not save");
+    }
+  };
 
   const enable = async () => {
     const r = await enablePush(api);
@@ -26,6 +39,12 @@ export default function Settings() {
 
   return (
     <Screen>
+      <Card>
+        <H>Your name</H>
+        <Input label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
+        <Button title="Save name" onPress={saveName} disabled={!name.trim()} />
+        {nameMsg && <Body>{nameMsg}</Body>}
+      </Card>
       <Card>
         <H>Notifications</H>
         <Muted>Reminders reach this phone even when the app is closed.</Muted>

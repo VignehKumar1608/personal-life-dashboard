@@ -28,7 +28,7 @@ export default function LoginPage() {
     <div className="login">
       <div className="card">
         <h1>Sign in</h1>
-        <p className="muted small" style={{ marginTop: 0 }}>Private dashboard. Only the owner can sign in.</p>
+        <p className="muted small" style={{ marginTop: 0 }}>Private dashboard. Only Vicky can sign in.</p>
         <form className="stack" onSubmit={submit}>
           <label>Email<input name="email" type="email" autoComplete="username" required /></label>
           <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>

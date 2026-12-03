@@ -24,6 +24,15 @@ describe("auth", () => {
     expect((await t.call("GET", "/auth/me")).status).toBe(401);
   });
 
+  it("lets the owner change the display name", async () => {
+    const t = await setup();
+    await t.login();
+    const res = await t.call("PATCH", "/auth/profile", { displayName: "  Vicky " });
+    expect(res.status).toBe(200);
+    expect((await t.call("GET", "/auth/me")).body.displayName).toBe("Vicky");
+    expect((await t.call("PATCH", "/auth/profile", { displayName: "   " })).status).toBe(400);
+  });
+
   it("stores only a hash of the session token", async () => {
     const t = await setup();
     const res = await t.login();
