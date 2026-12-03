@@ -46,6 +46,13 @@ describe("dashboard summary", () => {
     expect(s.finance.debtFreeNote).toMatch(/interest-only or bullet/);
   });
 
+  it("counts a rate-free instalment debt in the debt-free estimate", async () => {
+    await t.call("POST", "/debts", { name: "Family loan", category: "FAMILY_BORROWING", outstandingPrincipal: R(27_000), repaymentKind: "instalment", emiAmount: R(9_000) });
+    const f = (await t.call("GET", "/dashboard/summary")).body.finance;
+    expect(f.debtFreeMonth).not.toBeNull();
+    expect(f.debtFreeNote).toBeNull();
+  });
+
   it("projects cash, with confirmed one-offs and debt settlements only", async () => {
     const { pvt } = await household();
     await t.call("PATCH", "/auth/settings", { openingCash: R(10_000) });
