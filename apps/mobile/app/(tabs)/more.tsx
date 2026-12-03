@@ -8,7 +8,7 @@ import { MENU } from "@/lib/menu";
 export default function More() {
   const router = useRouter();
   const t = useTheme();
-  const fills = [t.lavender, t.peach, t.mustard, "#7fd6c2", t.coral];
+  const fills = [t.lavender, t.peach, t.mustard, "#7cc7a0", t.coral];
   return (
     <Screen>
       <PageHead title="More" subtitle="Everything else, by group" />

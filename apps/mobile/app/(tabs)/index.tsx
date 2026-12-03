@@ -1,8 +1,10 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Banner, BarsMini, Body, Button, Card, CardTitle, Donut, ErrorText, Greeting, Hero, IconChip, LineChart, Loading, Muted, RankRow, Row, Screen, Segmented, T, useTheme } from "@/components/ui";
+import { AddPill, Banner, BarsMini, Body, Button, Card, CardTitle, Donut, ErrorText, Hero, IconChip, LineChart, Loading, Muted, RankRow, Row, Screen, SectionHead, Segmented, T, Tile, TopBar, useTheme } from "@/components/ui";
 import { CATEGORY_LABELS, formatDate, formatMonth, rupees, rupeesShort } from "@/lib/format";
 import { useApi, useSession } from "@/lib/session";
 
@@ -18,6 +20,7 @@ interface Summary {
 
 export default function Overview() {
   const t = useTheme();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { data: s, error, loading, reload } = useApi<Summary>("/dashboard/summary");
   const me = useApi<{ displayName: string | null; email: string }>("/auth/me");
@@ -32,7 +35,7 @@ export default function Overview() {
   const months = p.months.slice(0, Number(range));
   const line = months.map((m) => ({ label: formatMonth(m.month).slice(0, 3), value: m.surplus }));
   const bars = p.months.slice(0, 6).map((m) => ({ label: formatMonth(m.month).slice(0, 3), value: m.surplus }));
-  const rankColour = [t.coral, "#ffffff", t.mustard];
+  const rankColour = [t.coral, "#ffffff", "#7cc7a0"];
   const name = me.data?.displayName || me.data?.email.split("@")[0] || "there";
   const done = async (id: string) => {
     await api(`/occurrences/${id}/complete`, { method: "POST" });
@@ -40,35 +43,47 @@ export default function Overview() {
   };
   return (
     <Screen onRefresh={reload} refreshing={loading}>
-      {/* Coral header card with the greeting and the number that matters most. */}
-      <LinearGradient colors={["#f6688d", "#e8446f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 34, padding: 20, gap: 14, overflow: "hidden", marginHorizontal: -4, marginTop: Math.max(0, insets.top - 8) }}>
-        <Greeting name={name} date={formatDate(s.asOf)} onDark />
+      <View style={{ marginTop: Math.max(0, insets.top - 4), gap: 14 }}>
+        <TopBar name={name} onBell={() => router.push("/(tabs)/reminders")} />
+        <AddPill title="Record a payment" onPress={() => router.push("/(tabs)/debts")} />
+      </View>
+
+      <SectionHead title="Overview" action="See debts" onAction={() => router.push("/(tabs)/debts")} />
+
+      {/* Deep green hero with the number that matters most. */}
+      <LinearGradient colors={["#2f8f63", "#0f4a2e"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 26, padding: 20, gap: 14, overflow: "hidden", minHeight: 170, justifyContent: "space-between" }}>
+        <Row>
+          <T style={{ color: "#fff", opacity: 0.9, fontSize: 14, fontWeight: "600" }}>You owe in total</T>
+          <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: "#7cc7a0", alignItems: "center", justifyContent: "center" }}><Ionicons name="arrow-up-outline" size={16} color="#0f2a1c" style={{ transform: [{ rotate: "45deg" }] }} /></View>
+        </Row>
         <View>
-          <T style={{ color: "#fff", opacity: 0.85, fontSize: 14, fontWeight: "700" }}>You owe in total</T>
-          <T style={{ color: "#fff", fontSize: 50, fontWeight: "800", letterSpacing: -1.5 }} adjustsFontSizeToFit numberOfLines={1}>{rupees(s.finance.totalDebt)}</T>
-          <T style={{ color: "#fff", opacity: 0.9, fontSize: 13, fontWeight: "700" }}>{s.finance.debtFreeMonth ? `Debt-free around ${formatMonth(s.finance.debtFreeMonth)}` : "Add rates and payments for a debt-free date"}</T>
+          <T style={{ color: "#fff", fontSize: 46, fontWeight: "700", letterSpacing: -1 }} adjustsFontSizeToFit numberOfLines={1}>{rupees(s.finance.totalDebt)}</T>
+          <T style={{ color: "#fff", opacity: 0.9, fontSize: 13, fontWeight: "600" }}>{s.finance.debtFreeMonth ? `Debt-free around ${formatMonth(s.finance.debtFreeMonth)}` : "Add rates and payments for a debt-free date"}</T>
         </View>
-        <View pointerEvents="none" style={{ position: "absolute", right: -40, top: -40, width: 150, height: 150, borderRadius: 75, backgroundColor: "rgba(255,255,255,0.14)" }} />
-        <View pointerEvents="none" style={{ position: "absolute", right: 40, bottom: -60, width: 120, height: 120, borderRadius: 60, backgroundColor: "rgba(255,255,255,0.1)" }} />
+        <View pointerEvents="none" style={{ position: "absolute", right: -40, top: -40, width: 170, height: 170, borderRadius: 85, backgroundColor: "rgba(255,255,255,0.08)" }} />
+        <View pointerEvents="none" style={{ position: "absolute", right: 30, bottom: -70, width: 140, height: 140, borderRadius: 70, backgroundColor: "rgba(255,255,255,0.06)" }} />
       </LinearGradient>
 
       {p.firstNegativeCashMonth ? <Banner tone="bad">Cash runs out in {formatMonth(p.firstNegativeCashMonth)} on the current plan.</Banner>
         : p.firstDeficitMonth ? <Banner>Spending exceeds income from {formatMonth(p.firstDeficitMonth)}. Savings cover it for now.</Banner> : null}
 
-      {/* Three round stat pills, like Total / Completed / Upcoming. */}
       <Row style={{ alignItems: "stretch", gap: 10 }}>
-        {[
-          { icon: "wallet" as const, value: rupeesShort(s.finance.monthlyDebtPayments), label: "Debt / month", bg: t.soft },
-          { icon: "trending-up" as const, value: rupeesShort(s.finance.monthlyIncome), label: "Income / month", bg: t.soft },
-          { icon: (left < 0 ? "trending-down" : "cash") as "cash", value: rupeesShort(left), label: "Left / month", bg: left < 0 ? t.badSoft : t.soft },
-        ].map((x) => (
-          <View key={x.label} style={{ flex: 1, backgroundColor: x.bg, borderRadius: 30, paddingVertical: 14, alignItems: "center", gap: 4 }}>
-            <IconChip name={x.icon} tone={x.label === "Income / month" ? "teal" : x.label === "Left / month" ? (left < 0 ? "bad" : "gold") : "hot"} size={34} />
-            <T style={{ color: left < 0 && x.label === "Left / month" ? t.bad : t.text, fontSize: 19, fontWeight: "800" }} adjustsFontSizeToFit numberOfLines={1}>{x.value}</T>
-            <T style={{ color: t.muted, fontSize: 11, fontWeight: "700" }}>{x.label}</T>
-          </View>
-        ))}
+        <Tile tint="mint" label="Debt payments each month" value={rupeesShort(s.finance.monthlyDebtPayments)} sub="per month" onPress={() => router.push("/(tabs)/debts")} />
+        <Tile label="Income each month" value={rupeesShort(s.finance.monthlyIncome)} sub="per month" />
+        <Tile tint={left < 0 ? undefined : "mint"} label="Left each month" value={rupeesShort(left)} sub={left < 0 ? "shortfall" : "after costs"} />
       </Row>
+
+      <Pressable accessibilityRole="button" accessibilityLabel="Open health and weight" onPress={() => router.push("/browse/health")}
+        style={{ backgroundColor: t.card, borderRadius: 26, padding: 16, flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: t.line }}>
+        <IconChip name="heart" tone="hot" />
+        <View style={{ flex: 1 }}>
+          <Body style={{ fontWeight: "700" }}>Health and weight</Body>
+          <Muted>Track your weight-loss journey</Muted>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={t.muted} />
+      </Pressable>
+
+      <SectionHead title="Trends" />
 
       <Card>
         <Row>
