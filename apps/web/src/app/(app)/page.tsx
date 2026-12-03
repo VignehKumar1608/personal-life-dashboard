@@ -52,6 +52,23 @@ export default function HomePage() {
     return Math.max(0, (dy! - ay!) * 12 + (dm! - am!));
   })() : null;
 
+  const inc = f.monthlyIncome || 0;
+  const pct = (n: number) => (inc > 0 ? Math.max(0, Math.min(100, (n / inc) * 100)) : 0);
+  const initialsOf = (t: string) => t.split(/\s+/).map((w) => w[0] ?? "").join("").slice(0, 2).toUpperCase();
+  const feed = [
+    ...s.pendingPayments.map((x) => ({ key: x.id, title: x.debtName, when: x.dueDate ? `${x.status === "OVERDUE" ? "Overdue · " : ""}${formatDate(x.dueDate)}` : "Pending", amount: x.amount as number | null, neg: true, tone: x.status === "OVERDUE" ? "r" : "", initials: initialsOf(x.debtName) })),
+    ...s.upcoming.map((u) => ({ key: u.occurrenceId, title: u.title, when: formatDate(u.dueDate), amount: null as number | null, neg: false, tone: "g", initials: initialsOf(u.title) })),
+  ].slice(0, 5);
+  const avgGoal = s.savings.goals.length ? s.savings.goals.reduce((a, g) => a + g.progressPct, 0) / s.savings.goals.length : 0;
+  const tiles = [
+    { title: "Debt payments", sub: "Every month", icon: "debt" as IconName, tone: "dark", href: "/debts", pct: pct(f.monthlyDebtPayments), value: rupees(f.monthlyDebtPayments), note: "of income" },
+    { title: "Left each month", sub: "After all costs", icon: "wallet" as IconName, tone: "", href: "/advisor", pct: left > 0 ? pct(left) : 0, value: rupees(left), note: "to spare" },
+    { title: "Savings goals", sub: `${s.savings.goals.length} goal${s.savings.goals.length === 1 ? "" : "s"}`, icon: "savings" as IconName, tone: "navy", href: "/savings", pct: avgGoal, value: rupeesShort(s.savings.totalValue), note: "invested" },
+    s.construction && s.construction.totals.budget > 0
+      ? { title: "Construction", sub: s.construction.currentStage?.name ?? s.construction.name, icon: "construction" as IconName, tone: "sky", href: "/construction", pct: (s.construction.totals.paid / s.construction.totals.budget) * 100, value: rupeesShort(s.construction.totals.paid), note: "paid so far" }
+      : { title: "Tasks", sub: `${s.tasks.open} open`, icon: "tasks" as IconName, tone: "sky", href: "/tasks", pct: s.tasks.open + s.tasks.overdue > 0 ? ((s.tasks.open - s.tasks.overdue) / Math.max(1, s.tasks.open)) * 100 : 100, value: String(s.tasks.open), note: s.tasks.overdue ? `${s.tasks.overdue} overdue` : "on track" },
+  ];
+
   const complete = async (id: string) => {
     await api(`/occurrences/${id}/complete`, { method: "POST" });
     await reload();
@@ -62,11 +79,11 @@ export default function HomePage() {
       <div className="page-head">
         <div>
           <h1>Dashboard</h1>
-          <div className="muted">Track your money, plan ahead and stay on top of what is due. As of {formatDate(s.asOf)}.</div>
+          <div className="crumbs">Overview › Summary · as of {formatDate(s.asOf)}</div>
         </div>
         <div className="row">
-          <Link className="btn" href="/debts" style={{ background: "var(--accent)", color: "#fff", borderColor: "var(--accent)" }}><Icon name="plus" size={16} />Add debt</Link>
-          <a className="btn" href="/api/reports/finance.xlsx" download><Icon name="download" size={16} />Excel report</a>
+          <a className="btn btn-ghost" href="/api/reports/finance.xlsx" download><Icon name="download" size={15} />Excel report</a>
+          <Link className="btn btn-blue" href="/debts"><Icon name="plus" size={15} />Add debt</Link>
         </div>
       </div>
 
@@ -80,11 +97,59 @@ export default function HomePage() {
         </div>
       ) : null}
 
-      <div className="grid cols-4">
-        <Kpi primary title="Total debt" href="/debts" value={rupeesShort(f.totalDebt)} chip={f.debtFreeMonth ? `Debt-free ${formatMonth(f.debtFreeMonth)}` : "No debt-free date yet"} />
-        <Kpi title="Debt payments / month" href="/debts" value={rupees(f.monthlyDebtPayments)} chip="Your share only" />
-        <Kpi title="Income / month" href="/savings" value={rupees(f.monthlyIncome)} chip={`Fixed costs ${rupees(f.monthlyFixedExpenses)}`} />
-        <Kpi title="Left each month" href="/advisor" value={rupees(left)} tone={left < 0 ? "bad" : "good"} chip="After costs, savings and debt" />
+      <div className="top-grid">
+        <div className="hero">
+          <div className="who2">
+            <div className="stack"><i><Icon name="debt" size={15} /></i></div>
+            <div><b>Your debts</b><small>{categories.length} type{categories.length === 1 ? "" : "s"} of loan</small></div>
+          </div>
+          <div className="cap">Total outstanding</div>
+          <div className="amount">{rupees(f.totalDebt)}</div>
+          <div className="sub2">{f.debtFreeMonth ? `Debt-free by ${formatMonth(f.debtFreeMonth)} at current payments` : "Add rates and payments to see a debt-free date"}</div>
+          {f.monthlyIncome > 0 && (
+            <>
+              <div className="split" role="img" aria-label="How monthly income is used">
+                <i className="a" style={{ flex: Math.max(0.02, f.monthlyDebtPayments) }} />
+                <i className="c" style={{ flex: Math.max(0.02, f.monthlyFixedExpenses) }} />
+                <i className="b" style={{ flex: Math.max(0.02, left) }} />
+              </div>
+              <div className="split-legend">
+                <span><i style={{ background: "#2f5cf6" }} />Debt payments {rupeesShort(f.monthlyDebtPayments)}</span>
+                <span><i style={{ background: "#4b4f62" }} />Fixed costs {rupeesShort(f.monthlyFixedExpenses)}</span>
+                <span><i style={{ background: "#b4bef0" }} />Left {rupeesShort(left)}</span>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="card act-card">
+          <div className="card-head"><div><h2>Activity</h2><div className="muted small">Due soon</div></div><span className="live">Live</span></div>
+          {feed.length === 0 ? <p className="muted">Nothing due in the next 30 days.</p> : (
+            <ul className="feed">
+              {feed.map((x) => (
+                <li key={x.key}>
+                  <span className={`av ${x.tone}`}>{x.initials}</span>
+                  <div className="tx"><b>{x.title}</b><small>{x.when}</small></div>
+                  {x.amount !== null && <span className={`amt ${x.neg ? "neg" : "pos"}`}>{x.neg ? "−" : "+"}{rupees(x.amount)}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <div className="goals">
+        {tiles.map((t) => (
+          <Link key={t.title} href={t.href} className="goal">
+            <div className="gh"><span className={`gi ${t.tone}`}><Icon name={t.icon} size={19} /></span><div><div className="gn">{t.title}</div><div className="gs">{t.sub}</div></div></div>
+            <div className="gb">
+              <div className="ringx" style={{ "--len": `${(Math.max(0, Math.min(100, t.pct)) / 100) * 2 * Math.PI * 30} ${2 * Math.PI * 30}` } as React.CSSProperties}>
+                <svg viewBox="0 0 74 74"><circle cx="37" cy="37" r="30" fill="none" stroke="var(--surface-2)" strokeWidth="7" /><circle className="v" cx="37" cy="37" r="30" fill="none" stroke="var(--accent)" strokeWidth="7" strokeLinecap="round" /></svg>
+                <b>{Math.round(t.pct)}%</b>
+              </div>
+              <div className="gv">{t.value}<small>{t.note}</small></div>
+            </div>
+          </Link>
+        ))}
       </div>
 
       <div className="dash-row dash-3">
@@ -275,16 +340,5 @@ export default function HomePage() {
         </div>
       )}
     </>
-  );
-}
-
-
-function Kpi({ title, value, chip, href, primary, tone }: { title: string; value: string; chip: string; href: string; primary?: boolean; tone?: "good" | "bad" }) {
-  return (
-    <div className={`kpi ${primary ? "primary" : ""}`}>
-      <div className="k-top"><span>{title}</span><Link href={href} className="k-go" aria-label={`Open ${title}`}><Icon name="arrowUR" size={16} /></Link></div>
-      <div className={`k-val ${value.length > 9 ? "sm" : ""} ${tone ?? ""}`}>{value}</div>
-      <div className="k-sub"><i>{tone === "bad" ? "!" : "✓"}</i>{chip}</div>
-    </div>
   );
 }

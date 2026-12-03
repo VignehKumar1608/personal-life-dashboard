@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, useApi } from "@/lib/api";
 import { Icon, type IconName } from "./Icon";
 
@@ -35,6 +35,14 @@ export const MENU: Entry[] = [
   { href: "/assistant", label: "AI assistant", icon: "assistant", hint: "Ask about your data" },
 ];
 
+const TABS = [
+  { href: "/", label: "Dashboard" },
+  { href: "/debts", label: "Debts" },
+  { href: "/savings", label: "Savings" },
+  { href: "/documents", label: "Documents" },
+  { href: "/calendar", label: "Calendar" },
+];
+
 const isGroup = (e: Entry): e is Group => "items" in e;
 const ALL_ITEMS: Item[] = MENU.flatMap((e) => (isGroup(e) ? e.items : [e]));
 const active = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
@@ -60,7 +68,7 @@ function Menu({ path, onNavigate }: { path: string; onNavigate: () => void }) {
   }, [path]);
   return (
     <>
-      <div className="nav-label">Menu</div>
+      <div className="nav-label">Home</div>
       {MENU.map((e) => {
         if (!isGroup(e)) {
           return (
@@ -92,35 +100,6 @@ function Menu({ path, onNavigate }: { path: string; onNavigate: () => void }) {
   );
 }
 
-function SearchBox() {
-  const router = useRouter();
-  const [q, setQ] = useState("");
-  const [focus, setFocus] = useState(false);
-  const hits = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    return needle ? ALL_ITEMS.filter((i) => i.label.toLowerCase().includes(needle) || (i.hint ?? "").toLowerCase().includes(needle)).slice(0, 6) : [];
-  }, [q]);
-  const go = (href: string) => {
-    setQ("");
-    router.push(href);
-  };
-  return (
-    <div className="search">
-      <Icon name="search" size={17} />
-      <input aria-label="Jump to a page" placeholder="Jump to a page" value={q} onChange={(e) => setQ(e.target.value)}
-        onFocus={() => setFocus(true)} onBlur={() => setTimeout(() => setFocus(false), 120)}
-        onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) go(hits[0].href); if (e.key === "Escape") setQ(""); }} />
-      {focus && hits.length > 0 && (
-        <ul className="search-results" role="listbox">
-          {hits.map((h) => (
-            <li key={h.href} role="option" aria-selected={false}><button onMouseDown={(e) => e.preventDefault()} onClick={() => go(h.href)}><Icon name={h.icon} size={16} /><span>{h.label}</span>{h.hint && <small>{h.hint}</small>}</button></li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const router = useRouter();
@@ -131,7 +110,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     await api("/auth/logout", { method: "POST" }).catch(() => undefined);
     router.replace("/login");
   };
-  const initials = (me?.displayName ?? "Me").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const name = me?.displayName ?? "";
+  const initials = (name || "Me").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const close = () => setDrawer(false);
   return (
     <div className="shell">
@@ -139,19 +119,34 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <nav className={`nav ${drawer ? "open" : ""}`} aria-label="Main">
         <div className="brand"><span className="logo" aria-hidden="true"><Icon name="trendUp" size={18} /></span>Life Dashboard
           <button className="icon-btn nav-close" aria-label="Close menu" onClick={close}><Icon name="close" size={18} /></button></div>
+        <div className="welcome">
+          <h2>Welcome Back,<br />{name || "there"}!</h2>
+          <p>Your latest summary at a glance</p>
+        </div>
         <Menu path={path} onNavigate={close} />
-        <div className="nav-label" style={{ marginTop: 18 }}>General</div>
+        <div className="nav-label" style={{ marginTop: 6 }}>General</div>
         <button className="nav-item" onClick={toggleTheme}><Icon name="moon" size={19} /><span>Switch theme</span></button>
         <button className="nav-item" onClick={logout}><Icon name="logout" size={19} /><span>Sign out</span></button>
+        <div className="promo" style={{ marginTop: 18 }}>
+          <b>Plan your<br />debt-free date</b>
+          <small>Ask the advisor how to pay faster</small>
+          <div className="promo-row"><Link className="chipbtn" href="/advisor" onClick={close}>Debt advisor</Link>
+            <Link className="go" href="/advisor" aria-label="Open the debt advisor" onClick={close}><Icon name="arrowUR" size={16} /></Link></div>
+        </div>
       </nav>
       <div className="content">
         <header className="topbar">
           <button className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setDrawer(true)}><Icon name="menu" size={20} /></button>
-          <SearchBox />
+          <div className="tabs" role="navigation" aria-label="Sections">
+            {TABS.map((t) => (
+              <Link key={t.href} href={t.href} className="tab" aria-current={active(path, t.href) ? "page" : undefined}>{t.label}</Link>
+            ))}
+          </div>
           <div className="top-right">
+            <button className="icon-btn" aria-label="Switch theme" onClick={toggleTheme}><Icon name="settings" size={19} /></button>
             <Link href="/reminders" className="icon-btn" aria-label="Reminders"><Icon name="reminders" size={19} /></Link>
             <div className="who"><span className="avatar" aria-hidden="true">{initials}</span>
-              <span className="who-text"><b>{me?.displayName ?? ""}</b><small>{me?.email ?? ""}</small></span></div>
+              <span className="who-text"><b>{name}</b><small>{me?.email ?? ""}</small></span></div>
           </div>
         </header>
         <main className="main">{children}</main>
