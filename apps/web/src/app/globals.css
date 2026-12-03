@@ -356,3 +356,23 @@ button:disabled { opacity: 0.6; cursor: default; }
 .ringx b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
 .goal .bar2 { height: 5px; border-radius: 999px; background: var(--surface-2); margin-top: 14px; overflow: hidden; }
 .goal .bar2 i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transform-origin: left; animation: fillbar 1s .4s both; }
+
+/* Debts page */
+.debt-top { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 16px; }
+.debt-hero { min-height: 220px; }
+.debt-share { display: grid; gap: 12px; align-content: start; }
+.share-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 14px; }
+.share-bar { grid-column: 1 / -1; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.share-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); animation: grow .8s ease both; transform-origin: left; }
+@keyframes grow { from { transform: scaleX(0); } }
+.debt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.debt-card { display: flex; flex-direction: column; gap: 4px; padding: 18px; border-radius: 22px; background: var(--surface); border: 1px solid var(--border); color: var(--text); box-shadow: var(--shadow); animation: fadeUp .5s both; transition: transform .25s cubic-bezier(.2,.7,.2,1), box-shadow .25s; }
+.debt-card:hover { transform: translateY(-5px); box-shadow: 0 14px 34px rgba(16,18,24,.12); text-decoration: none; }
+.debt-card h3 { margin: 10px 0 0; font-size: 18px; }
+.debt-card .row-between { display: flex; justify-content: space-between; gap: 8px; }
+.debt-card .dc-sub { color: var(--muted); }
+.debt-card .dc-amt { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; margin: 8px 0 2px; font-variant-numeric: tabular-nums; }
+.debt-card.dark { background: #0b0c12; color: #fff; border-color: #0b0c12; }
+.debt-card.dark .dc-sub { color: rgba(255,255,255,.6); }
+.debt-card.dark .pill { background: rgba(255,255,255,.14); color: #fff; }
+@media (max-width: 800px) { .debt-top { grid-template-columns: 1fr; } }
