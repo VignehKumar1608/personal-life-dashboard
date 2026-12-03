@@ -200,3 +200,8 @@ export const PROJECT_FIELDS: Field[] = [
   { key: "targetCompletion", label: "Target completion", type: "date" },
   { key: "fundsAvailable", label: "Money secured (loan + own)", type: "money" },
 ];
+export const BUDGET_ITEM_FIELDS: Field[] = [
+  { key: "name", label: "Item", type: "text", required: true, placeholder: "e.g. Tiles, Septic tank, Lights, Shed" },
+  { key: "approved", label: "Budget", type: "money", hint: "Leave blank for unplanned work and record what you spend under it" },
+  { key: "revised", label: "Revised budget", type: "money", hint: "Only if the budget changed" },
+];

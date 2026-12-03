@@ -1,16 +1,16 @@
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { FormSheet, confirmDelete } from "@/components/form";
 import { Banner, Body, Card, CardTitle, ErrorText, Hero, LinkButton, Loading, Muted, PageHead, Pill, Ring, Row, Screen } from "@/components/ui";
 import { useActions } from "@/lib/actions";
 import { todayYmd } from "@/lib/forms";
 import { formatDate, rupees } from "@/lib/format";
-import { expenseFields, MILESTONE_PAY_FIELDS, PROJECT_FIELDS, STAGE_FIELDS, STAGE_STATUS } from "@/lib/modules";
+import { BUDGET_ITEM_FIELDS, expenseFields, MILESTONE_PAY_FIELDS, PROJECT_FIELDS, STAGE_FIELDS, STAGE_STATUS } from "@/lib/modules";
 import { useApi, useSession } from "@/lib/session";
 
 interface Stage { id: string; name: string; status: string; completionPct: number; plannedStart: string | null; plannedEnd: string | null; delayed: boolean; delayDays: number | null; budget: number | null; notes?: string | null }
-interface Category { id: string; name: string; approved: number; budget: number; paid: number; committed: number; remaining: number; overrun: number }
+interface Category { id: string; name: string; approved: number; revised: number | null; budget: number; paid: number; committed: number; remaining: number; overrun: number }
 interface Milestone { id: string; name: string; amount: number; dueDate: string; status: string }
 interface Alert { kind: string; severity: "high" | "medium" | "info"; message: string }
 interface Overview {
@@ -23,7 +23,7 @@ interface Overview {
 }
 interface Expense { id: string; date: string; amount: number; status: "COMMITTED" | "PAID"; categoryId: string; invoiceNumber: string | null; paymentMethod: string | null; notes: string | null }
 
-type Sheet = { kind: "stage"; rec: Stage | null } | { kind: "expense"; rec: Expense | null } | { kind: "pay"; rec: Milestone } | null;
+type Sheet = { kind: "item"; rec: Category | null } | { kind: "stage"; rec: Stage | null } | { kind: "expense"; rec: Expense | null } | { kind: "pay"; rec: Milestone } | null;
 const STATUS_LABEL = Object.fromEntries(STAGE_STATUS);
 
 export default function Construction() {
@@ -37,6 +37,7 @@ export default function Construction() {
   const { error: actionError, run } = useActions(refresh);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [creating, setCreating] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
 
   if (!projects.data) return projects.error ? <Screen onRefresh={projects.reload}><ErrorText>{projects.error}</ErrorText></Screen> : <Loading />;
 
@@ -60,17 +61,27 @@ export default function Construction() {
   const cats = new Map(d.categories.map((c) => [c.id, c.name]));
   const used = d.totals.paid + d.totals.committed;
   const pct = d.totals.budget > 0 ? Math.min(100, Math.round((used / d.totals.budget) * 100)) : 0;
+  const expenses = ex.data;
+  const spent = (id: string) => expenses.filter((e) => e.categoryId === id);
+  const over = d.categories.filter((c) => c.overrun > 0).sort((a, b) => b.overrun - a.overrun);
+  const spendList = (id: string) => (
+    <View style={{ marginTop: 4, gap: 2 }}>
+      {spent(id).map((e) => <Muted key={e.id}>{rupees(e.amount)} · {formatDate(e.date)}{e.status === "COMMITTED" ? " · billed, not paid" : ""}{e.notes ? ` · ${e.notes}` : ""}</Muted>)}
+      {spent(id).length === 0 && <Muted>Nothing recorded yet.</Muted>}
+    </View>
+  );
   const record = sheet && sheet.kind !== "pay" && sheet.rec ? (sheet.rec as unknown as Record<string, unknown>) : null;
 
   const submit = async (body: Record<string, unknown>) => {
     if (!sheet) return;
-    if (sheet.kind === "stage") await api(sheet.rec ? `/construction/stages/${sheet.rec.id}` : `/construction/projects/${pid}/stages`, { method: sheet.rec ? "PATCH" : "POST", body });
+    if (sheet.kind === "item") await api(sheet.rec ? `/construction/categories/${sheet.rec.id}` : `/construction/projects/${pid}/categories`, { method: sheet.rec ? "PATCH" : "POST", body: sheet.rec ? body : { approved: 0, ...body } });
+    else if (sheet.kind === "stage") await api(sheet.rec ? `/construction/stages/${sheet.rec.id}` : `/construction/projects/${pid}/stages`, { method: sheet.rec ? "PATCH" : "POST", body });
     else if (sheet.kind === "expense") await api(sheet.rec ? `/construction/expenses/${sheet.rec.id}` : `/construction/projects/${pid}/expenses`, { method: sheet.rec ? "PATCH" : "POST", body });
     else await api(`/construction/milestones/${sheet.rec.id}/pay`, { method: "POST", body });
     await refresh();
   };
-  const fields = !sheet ? [] : sheet.kind === "stage" ? STAGE_FIELDS : sheet.kind === "expense" ? expenseFields(d.categories) : MILESTONE_PAY_FIELDS;
-  const title = !sheet ? "" : sheet.kind === "stage" ? (sheet.rec ? "Edit stage" : "New stage") : sheet.kind === "expense" ? (sheet.rec ? "Edit expense" : "New expense") : `Pay: ${sheet.rec.name}`;
+  const fields = !sheet ? [] : sheet.kind === "item" ? BUDGET_ITEM_FIELDS : sheet.kind === "stage" ? STAGE_FIELDS : sheet.kind === "expense" ? expenseFields(d.categories) : MILESTONE_PAY_FIELDS;
+  const title = !sheet ? "" : sheet.kind === "item" ? (sheet.rec ? "Edit budget item" : "New budget item") : sheet.kind === "stage" ? (sheet.rec ? "Edit stage" : "New stage") : sheet.kind === "expense" ? (sheet.rec ? "Edit expense" : "New expense") : `Pay: ${sheet.rec.name}`;
   // Paying a milestone starts from today and its full amount, so a one-tap save is the common case.
   const payRecord = sheet?.kind === "pay" ? ({ paidDate: todayYmd() } as Record<string, unknown>) : null;
 
@@ -146,15 +157,41 @@ export default function Construction() {
         {ex.data.length > 20 && <Muted>Showing the latest 20 of {ex.data.length}.</Muted>}
       </Card>
 
+      {over.length > 0 && (
+        <Card>
+          <CardTitle icon="alert-circle" tone="bad">Over budget</CardTitle>
+          <Body>You are <Body style={{ fontWeight: "700" }}>{rupees(d.totals.overrun)}</Body> over on {over.length} {over.length === 1 ? "item" : "items"}. Where the extra went:</Body>
+          {over.map((c) => (
+            <View key={c.id} style={{ marginTop: 8 }}>
+              <Row><Body style={{ fontWeight: "600", flexShrink: 1 }}>{c.name}</Body><Pill tone="bad">Over {rupees(c.overrun)}</Pill></Row>
+              <Muted>Budget {rupees(c.budget)} · spent {rupees(c.paid + c.committed)}</Muted>
+              {spendList(c.id)}
+            </View>
+          ))}
+        </Card>
+      )}
+
       <Card>
-        <CardTitle icon="pie-chart" tone="teal">Budget by category</CardTitle>
+        <Row><CardTitle icon="pie-chart" tone="teal">Budget by item</CardTitle><LinkButton title="+ Add" onPress={() => setSheet({ kind: "item", rec: null })} /></Row>
+        <Muted>Tap an item to see what you spent on it.</Muted>
         {d.categories.map((c) => (
-          <View key={c.id} style={{ marginTop: 6 }}>
-            <Row><Body>{c.name}</Body><Body style={{ fontWeight: "600" }}>{rupees(c.paid + c.committed)} / {rupees(c.budget)}</Body></Row>
-            {c.overrun > 0 ? <Muted>Over by {rupees(c.overrun)}</Muted> : null}
+          <View key={c.id} style={{ marginTop: 8 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={c.name} onPress={() => setOpen(open === c.id ? null : c.id)}>
+              <Row><Body style={{ flexShrink: 1 }}>{c.name}</Body><Body style={{ fontWeight: "600" }}>{rupees(c.paid + c.committed)} / {rupees(c.budget)}</Body></Row>
+              {c.overrun > 0 ? <Muted>Over by {rupees(c.overrun)}</Muted> : null}
+            </Pressable>
+            {open === c.id && (
+              <>
+                {spendList(c.id)}
+                <Row style={{ justifyContent: "flex-end", gap: 12 }}>
+                  <LinkButton title="Edit budget" onPress={() => setSheet({ kind: "item", rec: c })} />
+                  <LinkButton tone="bad" title="Delete" onPress={() => confirmDelete(c.name, () => run(() => api(`/construction/categories/${c.id}`, { method: "DELETE" })), "Only possible when nothing is recorded under it.")} />
+                </Row>
+              </>
+            )}
           </View>
         ))}
-        <Muted>Change category budgets and contractors on the web.</Muted>
+        <Muted>Contractors are managed on the web.</Muted>
       </Card>
 
       <FormSheet visible={sheet !== null} title={title} fields={fields} record={sheet?.kind === "pay" ? payRecord : record}
