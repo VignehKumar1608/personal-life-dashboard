@@ -39,7 +39,17 @@ The browser talks only to the Vercel address; `/api/...` is forwarded to Render,
 1. Free Expo account, then `npm i -g eas-cli` and `eas login`.
 2. In `apps/mobile`: `eas build -p android --profile preview`. First time it offers to create a signing key; say yes. It prints a download link for the APK.
 3. Install the APK on your phone (allow installs from your browser). At login enter the Render address (`https://...onrender.com`) as the server.
-4. Push notifications need a Firebase project and `google-services.json` in `apps/mobile` before building. Without it the app works fully, but reminders will not push to the phone.
+4. Push notifications need Firebase: see the next section. Without it the app works fully, but reminders will not push to the phone.
+
+### Phone push notifications (Firebase, free)
+1. Go to https://console.firebase.google.com, **Add project** (turn Google Analytics off, it is not needed).
+2. In the project, **Add app > Android**. Package name: `app.lifedashboard.personal`. Register it and download `google-services.json`. Skip the remaining steps.
+3. Project settings (gear) > **Service accounts** > **Generate new private key**. A second JSON file downloads. Keep both files private; never commit them.
+4. Render > `life-dashboard-api` > **Environment**: add `FCM_SERVICE_ACCOUNT_JSON` and paste the **entire contents** of the service-account JSON file. Save; Render redeploys.
+5. Give the build the first file. In `apps/mobile` run (answer the prompts if it asks):
+   `npx eas-cli@latest env:create --scope project --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment preview --visibility sensitive`
+6. Build a new APK (`eas build -p android --profile preview`) and install it.
+7. In the app: **Settings > Turn on notifications**, allow the Android prompt, then **Send a test**.
 
 ## Updating later
 Push to `main`. Render and Vercel redeploy by themselves. The APK only needs rebuilding when the app code (`apps/mobile`) changes.

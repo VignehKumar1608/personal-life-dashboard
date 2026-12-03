@@ -61,9 +61,15 @@ export class FcmNotifier implements Notifier {
   ) {}
 
   static fromFile(path: string, opts?: ConstructorParameters<typeof FcmNotifier>[1]): FcmNotifier {
-    const a = JSON.parse(readFileSync(path, "utf8")) as ServiceAccount;
-    if (!a.project_id || !a.client_email || !a.private_key) throw new Error("FCM_SERVICE_ACCOUNT_FILE is not a Firebase service account key");
-    return new FcmNotifier(a, opts);
+    return FcmNotifier.fromJson(readFileSync(path, "utf8"), opts);
+  }
+
+  static fromJson(text: string, opts?: ConstructorParameters<typeof FcmNotifier>[1]): FcmNotifier {
+    let a: ServiceAccount;
+    try { a = JSON.parse(text) as ServiceAccount; } catch { throw new Error("The Firebase service account key is not valid JSON"); }
+    if (!a.project_id || !a.client_email || !a.private_key) throw new Error("This is not a Firebase service account key");
+    // Pasted into a host's settings page, the key's line breaks often arrive as the two characters \n.
+    return new FcmNotifier({ ...a, private_key: a.private_key.replace(/\\n/g, "\n") }, opts);
   }
 
   private async accessToken(): Promise<string> {
