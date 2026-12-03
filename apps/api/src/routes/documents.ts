@@ -269,7 +269,13 @@ export async function documentRoutes(app: FastifyInstance, ctx: Ctx, opts: { cli
     await load(ctx, id);
     const v = await ctx.prisma.documentVersion.findUnique({ where: { documentId_version: { documentId: id, version: Number(n) } } });
     if (!v) throw new HttpError(404, "Version not found");
-    const data = await ctx.files.get(v.storageKey);
+    let data: Buffer;
+    try {
+      data = await ctx.files.get(v.storageKey);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") throw new HttpError(410, "This file is no longer on the server (the free host clears its disk on restart). Upload it again.");
+      throw e;
+    }
     await audit(ctx, "download", "document", id, { version: v.version });
     const safeInline = inline === "1" && (v.mimeType === "application/pdf" || v.mimeType.startsWith("image/"));
     return reply
