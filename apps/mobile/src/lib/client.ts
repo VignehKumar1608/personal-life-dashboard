@@ -28,6 +28,23 @@ export interface ClientConfig {
   fetch?: typeof fetch;
 }
 
+/**
+ * Sends a form (file upload) with XMLHttpRequest. React Native turns a { uri, name, type } form part into the file
+ * natively there, while newer fetch implementations can refuse that part and fail with a network error.
+ */
+function sendForm(url: string, method: string, headers: Record<string, string>, body: FormData): Promise<{ status: number; ok: boolean; text: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.onload = () => resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, text: xhr.responseText ?? "" });
+    xhr.onerror = () => reject(new Error("network"));
+    xhr.ontimeout = () => reject(new Error("timeout"));
+    xhr.timeout = 120_000; // a big file on a slow link, or a server waking up
+    xhr.send(body);
+  });
+}
+
 export function createClient(cfg: ClientConfig) {
   const f = cfg.fetch ?? fetch;
   return async function api<T = unknown>(path: string, init: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
@@ -39,8 +56,12 @@ export function createClient(cfg: ClientConfig) {
     const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
     if (init.body !== undefined && !isForm) headers["content-type"] = "application/json";
     if (token && init.auth !== false) headers.authorization = `Bearer ${token}`;
-    let res: Response;
+    let res: { status: number; ok: boolean; text(): Promise<string> };
     try {
+      if (isForm && !cfg.fetch && typeof XMLHttpRequest !== "undefined") {
+        const r = await sendForm(`${base}${path}`, init.method ?? "POST", headers, init.body as FormData);
+        res = { status: r.status, ok: r.ok, text: async () => r.text };
+      } else
       res = await f(`${base}${path}`, { method: init.method ?? "GET", headers, body: init.body === undefined ? undefined : isForm ? (init.body as FormData) : JSON.stringify(init.body) });
     } catch {
       throw new ApiError(0, "Could not reach the server. Check your connection and the server address.");
