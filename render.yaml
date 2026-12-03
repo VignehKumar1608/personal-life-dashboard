@@ -37,3 +37,12 @@ services:
         sync: false
       - key: FCM_SERVICE_ACCOUNT_JSON
         sync: false
+      # Document files live in an S3-compatible bucket (Cloudflare R2 or Backblaze B2) because this plan's disk is wiped on restart.
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false

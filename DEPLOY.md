@@ -53,3 +53,22 @@ The browser talks only to the Vercel address; `/api/...` is forwarded to Render,
 
 ## Updating later
 Push to `main`. Render and Vercel redeploy by themselves. The APK only needs rebuilding when the app code (`apps/mobile`) changes.
+
+## Keep documents after restarts (free file storage)
+
+The free Render disk is wiped on every restart, so uploaded files must live in a bucket. Backblaze B2 needs no card; Cloudflare R2 asks for one but is also free for this size.
+
+**Backblaze B2**
+1. Sign up at backblaze.com, open **B2 Cloud Storage**, then **Create a Bucket**. Name it, keep it **Private**.
+2. Under **Application Keys**, create a key limited to that bucket. Copy the key ID and the application key (shown once).
+3. The bucket page shows its **Endpoint** (like `https://s3.us-west-004.backblazeb2.com`).
+
+**Cloudflare R2** (alternative): create a bucket, then **Manage R2 API Tokens** → token with Object Read & Write. Endpoint is `https://<account-id>.r2.cloudflarestorage.com`.
+
+**Render → your API service → Environment**, add:
+- `S3_ENDPOINT` (the endpoint above)
+- `S3_BUCKET` (the bucket name)
+- `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`
+- `S3_REGION` only if the endpoint names one (B2 example: `us-west-004`); R2 needs none.
+
+Files are encrypted by the server before they are uploaded, so the bucket only holds unreadable data. Files uploaded before this change are not moved: upload them again.

@@ -29,6 +29,12 @@ const schema = z.object({
   ADVISOR_MODEL: z.string().default("claude-sonnet-5-5"),
   /** Where encrypted documents are stored. Back this folder up together with DATA_ENCRYPTION_KEY. */
   DOCUMENT_STORAGE_DIR: z.string().default("./data/documents"),
+  /** Optional S3-compatible bucket (Cloudflare R2, Backblaze B2). When all four are set, files go there instead of the folder. */
+  S3_ENDPOINT: z.string().url().optional(),
+  S3_BUCKET: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  S3_REGION: z.string().default("auto"),
   MAX_UPLOAD_MB: z.coerce.number().default(25),
   /** Seconds between scheduler runs. 0 disables the scheduler (tests). */
   SCHEDULER_INTERVAL_SECONDS: z.coerce.number().default(60),

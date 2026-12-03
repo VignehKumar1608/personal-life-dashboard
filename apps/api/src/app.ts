@@ -20,7 +20,8 @@ import { assistantRoutes } from "./routes/assistant.js";
 import { reportRoutes } from "./routes/reports.js";
 import { taskRoutes } from "./routes/tasks.js";
 import { documentRoutes } from "./routes/documents.js";
-import { FileStore } from "./lib/files.js";
+import { DiskBackend, FileStore } from "./lib/files.js";
+import { S3Backend } from "./lib/s3.js";
 import { advisorRoutes } from "./routes/advisor.js";
 import type { LlmClient } from "./advisor/advisor.js";
 import { constructionRoutes } from "./routes/construction.js";
@@ -57,7 +58,11 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
     now: opts.now ?? (() => new Date()),
     files: undefined as unknown as FileStore,
   };
-  ctx.files = new FileStore(opts.env.DOCUMENT_STORAGE_DIR, (b) => ctx.cipher.encryptBytes(b), (b) => ctx.cipher.decryptBytes(b));
+  const e = opts.env;
+  const backend = e.S3_ENDPOINT && e.S3_BUCKET && e.S3_ACCESS_KEY_ID && e.S3_SECRET_ACCESS_KEY
+    ? new S3Backend({ endpoint: e.S3_ENDPOINT, bucket: e.S3_BUCKET, accessKeyId: e.S3_ACCESS_KEY_ID, secretAccessKey: e.S3_SECRET_ACCESS_KEY, region: e.S3_REGION })
+    : new DiskBackend(e.DOCUMENT_STORAGE_DIR);
+  ctx.files = new FileStore(backend, (b) => ctx.cipher.encryptBytes(b), (b) => ctx.cipher.decryptBytes(b));
   const notifier = opts.notifier ?? new CompositeNotifier({ web: new WebPushNotifier(opts.env), android: opts.env.FCM_SERVICE_ACCOUNT_JSON ? FcmNotifier.fromJson(opts.env.FCM_SERVICE_ACCOUNT_JSON) : opts.env.FCM_SERVICE_ACCOUNT_FILE ? FcmNotifier.fromFile(opts.env.FCM_SERVICE_ACCOUNT_FILE) : undefined });
   // Request lines (method, path, status, time) go to the host log so a failed upload can be traced. Secrets are redacted; off under tests.
   const app = Fastify({
