@@ -24,6 +24,7 @@ export default function Overview() {
   const { data: s, error, loading, reload } = useApi<Summary>("/dashboard/summary");
   const me = useApi<{ displayName: string | null; email: string }>("/auth/me");
   const [range, setRange] = useState("12");
+  const [filter, setFilter] = useState("all");
   const { api } = useSession();
   if (loading && !s) return <Loading />;
   if (!s) return <Screen onRefresh={reload}><ErrorText>{error ?? "Could not load"}</ErrorText></Screen>;
@@ -42,7 +43,6 @@ export default function Overview() {
     ...s.upcoming.map((u) => ({ key: u.occurrenceId, kind: "rem" as const, title: u.title, overdue: false, due: u.dueDate, amount: null as number | null, occ: u.occurrenceId })),
   ];
   const overdue = tasks.filter((x) => x.overdue).length;
-  const [filter, setFilter] = useState("all");
   const shown = tasks.filter((x) => filter === "all" ? true : filter === "overdue" ? x.overdue : x.kind === filter);
   const name = me.data?.displayName || me.data?.email.split("@")[0] || "there";
   const done = async (id: string) => {
