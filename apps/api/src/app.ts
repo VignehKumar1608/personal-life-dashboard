@@ -19,6 +19,7 @@ import { knowledgeRoutes } from "./routes/knowledge.js";
 import { assistantRoutes } from "./routes/assistant.js";
 import { reportRoutes } from "./routes/reports.js";
 import { taskRoutes } from "./routes/tasks.js";
+import { commitmentRoutes } from "./routes/commitments.js";
 import { documentRoutes } from "./routes/documents.js";
 import { DiskBackend, FileStore } from "./lib/files.js";
 import { S3Backend } from "./lib/s3.js";
@@ -108,6 +109,7 @@ export async function buildApp(opts: { env: Env; prisma?: PrismaClient; now?: ()
   await advisorRoutes(app, ctx, { client: opts.llm });
   await documentRoutes(app, ctx, { client: opts.llm });
   await taskRoutes(app, ctx);
+  await commitmentRoutes(app, ctx);
   await savingsRoutes(app, ctx);
   await healthRoutes(app, ctx);
   await careerRoutes(app, ctx);
