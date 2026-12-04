@@ -57,7 +57,7 @@ export default function Overview() {
       </View>
 
       <ProgressCard title="Money Progress" pct={progress} caption={s.finance.debtFreeMonth ? `Debt-free ${formatMonth(s.finance.debtFreeMonth)}` : "This month"}
-        stats={[{ label: "You owe", value: rupeesShort(s.finance.totalDebt) }, { label: "Payments / month", value: rupeesShort(s.finance.monthlyDebtPayments) }, { label: "Left / month", value: rupeesShort(left) }]} />
+        stats={[{ label: "You owe", value: rupeesShort(s.finance.totalDebt) }, { label: "Monthly pay", value: rupeesShort(s.finance.monthlyDebtPayments) }, { label: "Monthly left", value: rupeesShort(left) }]} />
 
       <SectionHead title="Today's Tasks" action="View All" onAction={() => router.push("/(tabs)/reminders")} />
       <StatusChips value={filter} onChange={setFilter} items={[["all", `${tasks.length} To Do`], ["overdue", `${overdue} Overdue`], ["pay", "Payments"], ["rem", "Reminders"]]} />
@@ -73,9 +73,9 @@ export default function Overview() {
         : p.firstDeficitMonth ? <Banner>Spending exceeds income from {formatMonth(p.firstDeficitMonth)}. Savings cover it for now.</Banner> : null}
 
       <Row style={{ alignItems: "stretch", gap: 10 }}>
-        <Tile tint="mint" label="Debt payments each month" value={rupeesShort(s.finance.monthlyDebtPayments)} sub="per month" onPress={() => router.push("/(tabs)/debts")} />
-        <Tile label="Income each month" value={rupeesShort(s.finance.monthlyIncome)} sub="per month" />
-        <Tile tint={left < 0 ? undefined : "mint"} label="Left each month" value={rupeesShort(left)} sub={left < 0 ? "shortfall" : "after costs"} />
+        <Tile tint="mint" label="Debt payments" value={rupeesShort(s.finance.monthlyDebtPayments)} sub="per month" onPress={() => router.push("/(tabs)/debts")} />
+        <Tile label="Income" value={rupeesShort(s.finance.monthlyIncome)} sub="per month" />
+        <Tile tint={left < 0 ? undefined : "mint"} label="Left over" value={rupeesShort(left)} sub={left < 0 ? "shortfall" : "after costs"} />
       </Row>
 
       <Pressable accessibilityRole="button" accessibilityLabel="Open health and weight" onPress={() => router.push("/browse/health")}

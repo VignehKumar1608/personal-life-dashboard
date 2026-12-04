@@ -15,9 +15,9 @@ const ICONS: Record<string, [IconName, IconName, string]> = {
 const tab = (name: string) => ({ focused }: { focused: boolean }) => {
   const [a, b, label] = ICONS[name]!;
   return (
-    <View style={{ height: 48, minWidth: 48, paddingHorizontal: focused ? 16 : 10, borderRadius: 24, backgroundColor: focused ? "#16161c" : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 }}>
+    <View style={{ height: 48, width: focused ? 104 : 48, flexShrink: 0, borderRadius: 24, backgroundColor: focused ? "#16161c" : "transparent", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7 }}>
       <Ionicons name={focused ? a : b} size={21} color={focused ? "#ffffff" : "#8d8d98"} />
-      {focused ? <T numberOfLines={1} style={{ color: "#ffffff", fontSize: 13, fontWeight: "700" }}>{label}</T> : null}
+      {focused ? <T numberOfLines={1} ellipsizeMode="clip" style={{ color: "#ffffff", fontSize: 13, fontWeight: "700" }}>{label}</T> : null}
     </View>
   );
 };
@@ -28,7 +28,8 @@ export default function TabsLayout() {
     <Tabs screenOptions={{
       tabBarShowLabel: false,
       tabBarStyle: { position: "absolute", left: 14, right: 14, bottom: 14, height: 68, borderRadius: 34, backgroundColor: t.card, borderTopWidth: 0, paddingTop: 10, paddingBottom: 10, elevation: 10, shadowColor: "#4a3b6b", shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } },
-      tabBarItemStyle: { height: 48 },
+      tabBarItemStyle: { height: 48, overflow: "visible" },
+      tabBarIconStyle: { overflow: "visible" },
       headerStyle: { backgroundColor: t.wash[0] }, headerShadowVisible: false, headerTintColor: t.text,
       headerTitleStyle: { fontFamily: fam(800), fontSize: 22, color: t.text }, headerTitleAlign: "left",
     }}>
