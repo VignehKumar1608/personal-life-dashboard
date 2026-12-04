@@ -216,3 +216,21 @@ export const BUDGET_ITEM_FIELDS: Field[] = [
   { key: "approved", label: "Budget", type: "money", hint: "Leave blank for unplanned work and record what you spend under it" },
   { key: "revised", label: "Revised budget", type: "money", hint: "Only if the budget changed" },
 ];
+
+// ----- Monthly commitments -----
+export const COMMITMENT_CATEGORIES: [string, string][] = [
+  ["eb_bill", "EB bill"], ["gas", "Gas"], ["water", "Water"], ["internet", "Internet"], ["mobile", "Mobile"], ["school_fee", "School / term fee"],
+  ["insurance", "Insurance renewal"], ["rent", "Rent"], ["subscription", "Subscription"], ["tax", "Tax"], ["other", "Other"],
+];
+export const COMMITMENT_FREQUENCIES: [string, string][] = [["monthly", "Every month"], ["quarterly", "Every 3 months"], ["half_yearly", "Every 6 months"], ["yearly", "Every year"], ["once", "One time"]];
+export const COMMITMENT_FIELDS: Field[] = [
+  { key: "title", label: "What", type: "text", required: true, placeholder: "e.g. EB bill" },
+  { key: "category", label: "Type", type: "select", defaultValue: "other", options: COMMITMENT_CATEGORIES },
+  { key: "amount", label: "Usual amount", type: "money", required: true },
+  { key: "frequency", label: "Repeats", type: "select", defaultValue: "monthly", options: COMMITMENT_FREQUENCIES },
+  { key: "dueDay", label: "Due on day of month", type: "int", required: true, defaultValue: "1" },
+  { key: "anchorMonth", label: "First due month", type: "month", placeholder: "2027-03", hint: "Needed for yearly, quarterly and one-time items. Blank for a monthly bill." },
+  { key: "notes", label: "Notes", type: "multiline" },
+  { key: "active", label: "Active", type: "switch", defaultValue: true },
+];
+export const PAY_FIELDS: Field[] = [{ key: "amount", label: "Amount paid", type: "money", required: true, hint: "Change it if this month's bill differed." }];

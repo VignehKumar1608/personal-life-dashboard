@@ -912,3 +912,38 @@ model AssistantExchange {
 
   @@index([createdAt])
 }
+
+// ---------- Monthly commitments (EB bill, gas, school fee, renewals ...) ----------
+model Commitment {
+  id          String    @id @default(uuid())
+  title       String
+  /// eb_bill, gas, water, internet, mobile, school_fee, insurance, rent, subscription, tax, other
+  category    String    @default("other")
+  /// Expected amount in paise. Bills that vary (EB, gas) can be overridden when marked paid.
+  amount      BigInt    @default(0)
+  /// monthly, quarterly, half_yearly, yearly or once
+  frequency   String    @default("monthly")
+  dueDay      Int       @default(1)
+  /// First month it falls due (YYYY-MM). Needed for anything not monthly.
+  anchorMonth String?
+  active      Boolean   @default(true)
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  payments    CommitmentPayment[]
+}
+
+model CommitmentPayment {
+  id           String     @id @default(uuid())
+  commitmentId String
+  commitment   Commitment @relation(fields: [commitmentId], references: [id], onDelete: Cascade)
+  /// Which month's bill this settles (YYYY-MM).
+  month        String
+  amount       BigInt
+  paidOn       DateTime   @db.Date
+  note         String?
+  createdAt    DateTime   @default(now())
+
+  @@unique([commitmentId, month])
+}

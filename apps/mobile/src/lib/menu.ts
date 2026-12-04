@@ -6,6 +6,7 @@ export interface MenuGroup { title: string; items: MenuItem[] }
 /** The More tab, grouped the same way as the web sidebar. */
 export const MENU: MenuGroup[] = [
   { title: "Money", items: [
+    { href: "/browse/commitments", title: "Monthly commitments", note: "EB bill, gas, fees, renewals", icon: "receipt", tone: "gold" },
     { href: "/browse/insurance", title: "Insurance", note: "Policies, renewals, premiums", icon: "shield-checkmark", tone: "cool" },
     { href: "/browse/savings", title: "Savings and investments", note: "Goals and holdings", icon: "wallet", tone: "teal" },
   ] },

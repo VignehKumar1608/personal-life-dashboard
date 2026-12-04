@@ -15,6 +15,7 @@ export const MENU: Entry[] = [
   { id: "money", label: "Money", icon: "money", items: [
     { href: "/debts", label: "Debts", icon: "debt", hint: "Loans, EMIs, payoff" },
     { href: "/savings", label: "Savings", icon: "savings", hint: "Investments and goals" },
+    { href: "/commitments", label: "Commitments", icon: "wallet", hint: "Monthly bills and fees" },
     { href: "/insurance", label: "Insurance", icon: "insurance", hint: "Policies and renewals" },
     { href: "/advisor", label: "Debt advisor", icon: "advisor", hint: "Payoff suggestions" },
   ] },
