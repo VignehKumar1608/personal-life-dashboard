@@ -22,10 +22,10 @@ export function useTheme() {
       };
 }
 
-/** Rounded Nunito, picked by weight because custom fonts ignore fontWeight on Android. */
+/** Inter (same as the web app), picked by weight because custom fonts ignore fontWeight on Android. */
 export function fam(weight?: string | number): string {
   const w = weight === "bold" ? 700 : Number(weight ?? 400);
-  return w >= 800 ? "Nunito_800ExtraBold" : w >= 700 ? "Nunito_700Bold" : w >= 600 ? "Nunito_600SemiBold" : "Nunito_400Regular";
+  return w >= 800 ? "Inter_800ExtraBold" : w >= 700 ? "Inter_700Bold" : w >= 600 ? "Inter_600SemiBold" : w >= 500 ? "Inter_500Medium" : "Inter_400Regular";
 }
 
 /** Text that applies the rounded font for whatever weight its style asks for. */
